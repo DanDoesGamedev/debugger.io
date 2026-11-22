@@ -1,0 +1,17 @@
+{
+  "level": "l03",
+  "level_digest": "f365ecdd16b6da47e5f693eb191a4e3651da66a141f19699c79a61ca27cabc40",
+  "min_size": 1,
+  "nodes_explored": 8,
+  "placements": [
+    {
+      "cell": [
+        3,
+        1
+      ],
+      "condition": "sugar"
+    }
+  ],
+  "solution_count": 1,
+  "win_tick": 8
+}

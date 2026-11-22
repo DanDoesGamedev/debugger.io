@@ -17,3 +17,7 @@
 | 2026-11-22 | Signals ignore walls (Manhattan range, no occlusion) | Simple, legible, cheap | Line-of-sight occlusion |
 | 2026-11-22 | `main.tscn` is a one-node stub created once in P0; UI fully code-built | Godot needs a scene for main_scene; keeps `.tscn` out of later sprints | Autoload-only boot |
 | 2026-11-22 | Review one-pagers are posted in chat, not written to files | Holds the three-artifact cap | Generated `.review/` files |
+| 2026-11-22 | Signals do not settle on wall tiles or blocked cells (supersedes "signals ignore walls" for wall cells; still no line-of-sight occlusion) | A signal on a wall made "ahead has X → forward" bump forever — an invisible trap found while authoring l02 | Keep projecting onto walls; add a "not wall" guard to every signal rule |
+| 2026-11-22 | Golden traces regenerated after the signal-on-wall change | Behaviour change was intended; goldens exist to catch unintended ones | Keeping stale goldens |
+| 2026-11-22 | Solver uses opt-in cycle detection (repeated full bug state → FAIL) and sound relevance pruning | GDScript sim is ~20 µs per bug-tick; brute force without them blew the budget | Smaller levels only; native solver |
+| 2026-11-22 | Difficulty order = min solution size only (ties free) | Matches the original P4 brief; solution-count tie-break forced teaching order to follow solver trivia | (min_size, -solution_count) strict ordering |

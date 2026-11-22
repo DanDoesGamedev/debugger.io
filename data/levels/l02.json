@@ -1,0 +1,44 @@
+{
+  "id": "l02",
+  "title": "Detour",
+  "hint": "Ants walk until something blocks them. Then they turn right.",
+  "tiles": [
+    "#######",
+    "#....~#",
+    "###.###",
+    "#G..###",
+    "#######"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "~": "hazard",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "ant",
+      "cell": [
+        1,
+        1
+      ],
+      "facing": "E"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "pebble",
+      "count": 1
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 20
+}

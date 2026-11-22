@@ -1,0 +1,17 @@
+{
+  "level": "l02",
+  "level_digest": "e990c21d661365d0b3811b2755b37fb3a923b83ab68031dcea2ad7c91382dc4d",
+  "min_size": 1,
+  "nodes_explored": 5,
+  "placements": [
+    {
+      "cell": [
+        4,
+        1
+      ],
+      "condition": "pebble"
+    }
+  ],
+  "solution_count": 1,
+  "win_tick": 8
+}

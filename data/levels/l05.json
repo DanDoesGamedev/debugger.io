@@ -1,0 +1,43 @@
+{
+  "id": "l05",
+  "title": "Lights on",
+  "hint": "Moths wait in the dark. They only fly toward light.",
+  "tiles": [
+    "#######",
+    "#.....#",
+    "#####.#",
+    "#####G#",
+    "#######"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "moth",
+      "cell": [
+        1,
+        1
+      ],
+      "facing": "E"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "lamp",
+      "count": 3
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 20
+}

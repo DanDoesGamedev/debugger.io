@@ -9,8 +9,14 @@ var state: SimState
 var result: SimResult
 var trace: Trace
 var record_trace: bool = true
+## Solver mode: if the full bug state repeats, the run can never change again, so it
+## is decided as FAIL(tick_limit) immediately (same verdict, earlier). Off for players.
+var detect_cycles: bool = false
+var _seen: Dictionary = {}
 ## Per tick: Array[Dictionary] events from Actions.apply_all.
 var last_events: Array[Dictionary] = []
+var _frame := SenseFrame.new()
+var _intents: Array[Intent] = []
 
 
 ## Assumes placements are legal (call Placement.validate first for player input).
@@ -19,7 +25,7 @@ static func create(lvl: LevelDef, placements: Array[Placement], tunables_hash: S
 	sim.level = lvl
 	sim.record_trace = record
 	sim.state = SimState.new()
-	sim.state.grid = Grid.from_rows(lvl.rows, lvl.legend)
+	sim.state.grid = lvl.grid()
 	for i in lvl.spawns.size():
 		var sp: SpawnDef = lvl.spawns[i]
 		var b := BugFactory.spawn(sp.bug_id, sim.state.grid, sp.cell, sp.facing)
@@ -49,25 +55,47 @@ func step() -> SimResult:
 	if result.is_done():
 		return result
 	state.tick += 1
-	var intents: Array[Intent] = []
+	_intents.clear()
 	for b in state.bugs:
 		if not b.is_alive():
 			b.last_rule = -1
 			b.last_action = -1
 			continue
-		var frame := Senses.read(b, state)
+		var frame := Senses.read(b, state, _frame)
 		var ri := RuleEngine.first_match(frame, b.ruleset)
 		b.last_rule = ri
 		var action: int = b.ruleset.rules[ri].action if ri >= 0 else Vocab.Action.WAIT
 		b.last_action = action
-		intents.append(Actions.intend(action, b, frame))
-	last_events = Actions.apply_all(intents, state)
-	result = Outcome.check(state, level)
+		_intents.append(Actions.intend(action, b, frame))
+	last_events = Actions.apply_all(_intents, state)
+	Outcome.check(state, level, result)
+	if detect_cycles and not result.is_done():
+		var key := _state_key()
+		if _seen.has(key):
+			result.status = SimResult.Status.FAIL
+			result.reason = Vocab.FAIL_TICK_LIMIT
+			result.tick = level.tick_limit
+			for b in state.bugs:
+				if b.is_alive():
+					result.bug = b.idx
+					break
+		else:
+			_seen[key] = true
 	if record_trace:
 		trace.record_tick(state)
 		if result.is_done():
 			trace.result = result.to_dict()
 	return result
+
+
+func _state_key() -> PackedInt32Array:
+	var key := PackedInt32Array()
+	for b in state.bugs:
+		key.append(b.cell.x)
+		key.append(b.cell.y)
+		key.append(b.facing)
+		key.append(Vocab.STATUSES.find(b.status))
+	return key
 
 
 ## Bounded: at most tick_limit steps even if a step misbehaves.

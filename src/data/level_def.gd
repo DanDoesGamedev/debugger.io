@@ -19,6 +19,7 @@ var fails: Array[StringName] = []
 var win: StringName = &""
 var tick_limit: int = 0
 var source_digest: String = ""
+var _grid: Grid
 
 
 static func from_dict(d: Dictionary) -> LevelDef:
@@ -74,6 +75,13 @@ func _resolve_placeable(spec: Variant) -> void:
 				continue
 			placeable_cells.append(cell)
 			placeable_set[cell] = true
+
+
+## Shared, immutable for every run of this level.
+func grid() -> Grid:
+	if _grid == null:
+		_grid = Grid.from_rows(rows, legend)
+	return _grid
 
 
 func palette_total() -> int:

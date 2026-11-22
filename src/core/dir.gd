@@ -4,18 +4,11 @@ extends RefCounted
 
 enum { N, E, S, W, COUNT }
 const NAMES: Array[String] = ["N", "E", "S", "W"]
+const OFFSETS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 
 
 static func offset(d: int) -> Vector2i:
-	match d:
-		N:
-			return Vector2i(0, -1)
-		E:
-			return Vector2i(1, 0)
-		S:
-			return Vector2i(0, 1)
-		_:
-			return Vector2i(-1, 0)
+	return OFFSETS[d]
 
 
 static func left(d: int) -> int:

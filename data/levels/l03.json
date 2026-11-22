@@ -1,0 +1,44 @@
+{
+  "id": "l03",
+  "title": "Sweet tooth",
+  "hint": "Ants only turn right on their own. Scent can pull them left.",
+  "tiles": [
+    "#######",
+    "#G....#",
+    "###.###",
+    "#....~#",
+    "#######"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "~": "hazard",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "ant",
+      "cell": [
+        1,
+        3
+      ],
+      "facing": "E"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "sugar",
+      "count": 1
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 24
+}

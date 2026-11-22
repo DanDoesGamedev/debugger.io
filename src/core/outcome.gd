@@ -2,8 +2,12 @@ class_name Outcome
 extends RefCounted
 
 
-static func check(state: SimState, level: LevelDef) -> SimResult:
-	var r := SimResult.new()
+## Writes into `into` if given (no allocation), else returns a new result.
+static func check(state: SimState, level: LevelDef, into: SimResult = null) -> SimResult:
+	var r := into if into != null else SimResult.new()
+	r.status = SimResult.Status.PENDING
+	r.reason = &""
+	r.bug = -1
 	r.tick = state.tick
 	var all_exited := true
 	var first_alive := -1

@@ -1,0 +1,51 @@
+{
+  "id": "l04",
+  "title": "Opposites",
+  "hint": "One ant, one beetle, two exits. Ants turn right, beetles turn left.",
+  "tiles": [
+    "#########",
+    "#.......#",
+    "###.#.###",
+    "###G#G###",
+    "#########"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "ant",
+      "cell": [
+        1,
+        1
+      ],
+      "facing": "E"
+    },
+    {
+      "bug": "beetle",
+      "cell": [
+        7,
+        1
+      ],
+      "facing": "W"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "pebble",
+      "count": 2
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 30
+}

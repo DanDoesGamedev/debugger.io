@@ -101,8 +101,40 @@ func _cmd_run() -> int:
 
 
 func _cmd_solve() -> int:
-	printerr("solve: not implemented yet (P2)")
-	return Exit.ERROR
+	var reg := DefRegistry.active()
+	var tun := Tunables.load_default()
+	var target := _args[1] if _args.size() > 1 and not _args[1].begins_with("--") else "all"
+	var ids: Array[StringName] = reg.level_ids if target == "all" else [StringName(target)] as Array[StringName]
+	var write := _args.has("--write")
+	var code := Exit.OK
+	print("%-6s %-9s %-5s %-6s %-8s %-6s %s" % ["level", "solvable", "min", "count", "nodes", "ms", "solution"])
+	for id in ids:
+		var lvl := reg.level(id)
+		if lvl == null:
+			printerr("unknown level '%s'" % id)
+			return Exit.ERROR
+		var t0 := Time.get_ticks_msec()
+		var r := Solver.solve(lvl, tun.solver_node_budget, tun.solver_max_k)
+		var ms := Time.get_ticks_msec() - t0
+		var sol := " ".join(_place_strings(Placement.sorted(r.placements, lvl.width)))
+		var status := "yes" if r.solvable else ("BUDGET" if r.budget_exhausted else "no")
+		print("%-6s %-9s %-5d %-6d %-8d %-6d %s" % [id, status, r.min_size, r.solution_count, r.nodes_explored, ms, sol])
+		if not r.solvable:
+			code = Exit.SIM_FAIL
+			continue
+		if write:
+			var path := "%s/%s/%s.json" % [reg.root, DefRegistry.SOLUTIONS_DIR, id]
+			if JsonUtil.save_file(path, r.to_solution_dict(lvl)) != OK:
+				printerr("cannot write %s" % path)
+				return Exit.ERROR
+	return code
+
+
+func _place_strings(list: Array[Placement]) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for p in list:
+		out.append("%s@%d,%d" % [p.condition_id, p.cell.x, p.cell.y])
+	return out
 
 
 func _parse_place(spec: String) -> Placement:

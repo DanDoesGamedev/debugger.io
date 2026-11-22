@@ -19,6 +19,7 @@ enum When { TILE, SIGNAL, NO_SIGNAL, ALWAYS }
 const STATUS_ALIVE := &"alive"
 const STATUS_EXITED := &"exited"
 const STATUS_DEAD := &"dead"
+const STATUSES: Array[StringName] = [STATUS_ALIVE, STATUS_EXITED, STATUS_DEAD]
 
 const WIN_ALL_EXITED := &"all_exited"
 const WINS: Array[StringName] = [WIN_ALL_EXITED]

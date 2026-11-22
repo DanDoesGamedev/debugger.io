@@ -1,20 +1,44 @@
 {
   "id": "l01",
-  "title": "First steps",
-  "hint": "Ants walk until a wall turns them right. Sugar pulls them in.",
+  "title": "Hot foot",
+  "hint": "Beetles walk until heat sends them back. At walls they turn left.",
   "tiles": [
-    "#######",
-    "#.....#",
-    "#.###.#",
-    "#..~.G#",
-    "#######"
+    "#########",
+    "#.......#",
+    "#.#####.#",
+    "#G..~...#",
+    "#########"
   ],
-  "legend": { "#": "wall", ".": "floor", "~": "hazard", "G": "goal" },
-  "spawns": [ { "bug": "ant", "cell": [1, 1], "facing": "E" } ],
-  "palette": [ { "condition": "sugar", "count": 1 } ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "~": "hazard",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "beetle",
+      "cell": [
+        7,
+        3
+      ],
+      "facing": "W"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "heater",
+      "count": 1
+    }
+  ],
   "placeable": "all_floor",
   "fixed_conditions": [],
-  "win": { "type": "all_exited" },
-  "fail": [ "bug_on_hazard", "tick_limit" ],
-  "tick_limit": 30
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 40
 }

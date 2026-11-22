@@ -1,0 +1,17 @@
+{
+  "level": "l01",
+  "level_digest": "44943de83bf142d1795ae2a53c24740229e3cea72748fb377c20dd1c64abbd8f",
+  "min_size": 1,
+  "nodes_explored": 8,
+  "placements": [
+    {
+      "cell": [
+        3,
+        3
+      ],
+      "condition": "heater"
+    }
+  ],
+  "solution_count": 3,
+  "win_tick": 18
+}

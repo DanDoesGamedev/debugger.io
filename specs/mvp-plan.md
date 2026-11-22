@@ -11,7 +11,7 @@ A phase is closed only when its acceptance test passes inside `tools/test.sh`.
 - **Tiles**: `floor`, `wall`, `hazard`, `goal`. Level `tiles` is an array of equal-length
   strings; `legend` maps each char to a tile. `S` etc. are not tiles — spawns are explicit.
 - **Condition**: `{id, signal?, range, blocks}`. Projects `signal` onto every cell within
-  Manhattan `range` (walls do not occlude). `blocks: true` makes its cell read as `wall`.
+  Manhattan `range`, skipping wall tiles and blocked cells (no line-of-sight occlusion). `blocks: true` makes its cell read as `wall`.
 - **Bug**: `{id, ruleset, glyph, palette_key}`. Rulesets are per bug type, not per bug.
 - **Ruleset**: ordered `rules[]`, each `{when, do}`. `when` is one of
   `{at, tile}`, `{at, signal}`, `{at, no_signal}`, `{always: true}`. First match wins.
@@ -107,7 +107,7 @@ conditions. Teaching order: one new idea per level for 1–5, combinations 6–1
 
 **Acceptance**
 - All 10 pass P2 acceptance.
-- Ordered by (`min_size` asc, `solution_count` desc): `l01`..`l10` order matches.
+- Ordered by `min_size` ascending (ties in any order): `l01`..`l10` order matches.
 - Each level introduces or combines at most two concepts (checked by human).
 
 **Human check**: play 3 levels; flag any that feel like trial-and-error.
