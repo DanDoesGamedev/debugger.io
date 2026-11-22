@@ -1,0 +1,5 @@
+{"header":{"engine":"debugger-sim-1","level":"f03","placements":[],"tunables_hash":"cfc9177527035906094ba4fb7e0cd0d732529338b3e10edafc594f0d10e85881"}}
+{"bugs":[{"c":[1,1],"f":"E","i":0,"r":-1,"s":"alive"}],"t":0}
+{"bugs":[{"c":[2,1],"f":"E","i":0,"r":2,"s":"alive"}],"t":1}
+{"bugs":[{"c":[3,1],"f":"E","i":0,"r":2,"s":"dead"}],"t":2}
+{"bug":0,"reason":"bug_on_hazard","result":"fail","tick":2}

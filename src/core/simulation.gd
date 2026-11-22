@@ -70,7 +70,10 @@ func step() -> SimResult:
 	return result
 
 
+## Bounded: at most tick_limit steps even if a step misbehaves.
 func run() -> SimResult:
-	while not result.is_done():
+	var guard := level.tick_limit
+	while not result.is_done() and guard >= 0:
 		step()
+		guard -= 1
 	return result

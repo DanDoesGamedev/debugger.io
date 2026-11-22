@@ -7,5 +7,5 @@ var tiles: Array[StringName] = []
 var signals: Array = []  # Array of Array[StringName]
 
 
-func has_signal(sense: int, signal_name: StringName) -> bool:
+func senses_signal(sense: int, signal_name: StringName) -> bool:
 	return (signals[sense] as Array).has(signal_name)

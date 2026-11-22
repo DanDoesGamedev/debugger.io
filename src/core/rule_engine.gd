@@ -10,9 +10,9 @@ static func matches(rule: RuleDef, frame: SenseFrame) -> bool:
 		Vocab.When.TILE:
 			return frame.tiles[rule.at] == rule.value
 		Vocab.When.SIGNAL:
-			return frame.has_signal(rule.at, rule.value)
+			return frame.senses_signal(rule.at, rule.value)
 		Vocab.When.NO_SIGNAL:
-			return not frame.has_signal(rule.at, rule.value)
+			return not frame.senses_signal(rule.at, rule.value)
 	return false
 
 
