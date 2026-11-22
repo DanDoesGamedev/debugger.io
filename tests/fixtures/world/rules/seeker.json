@@ -1,0 +1,8 @@
+{
+  "id": "seeker",
+  "rules": [
+    { "when": { "at": "ahead", "signal": "beam" }, "do": "forward" },
+    { "when": { "at": "here", "no_signal": "beam" }, "do": "wait" },
+    { "when": { "always": true }, "do": "turn_around" }
+  ]
+}

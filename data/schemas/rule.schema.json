@@ -1,0 +1,52 @@
+{
+  "type": "object",
+  "required": ["id", "rules"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": ["when", "do"],
+        "additionalProperties": false,
+        "properties": {
+          "when": {
+            "oneOf": [
+              {
+                "type": "object", "required": ["at", "tile"], "additionalProperties": false,
+                "properties": {
+                  "at": { "type": "string", "enum": ["here", "ahead", "left", "right"] },
+                  "tile": { "type": "string", "enum": ["floor", "wall", "hazard", "goal"] }
+                }
+              },
+              {
+                "type": "object", "required": ["at", "signal"], "additionalProperties": false,
+                "properties": {
+                  "at": { "type": "string", "enum": ["here", "ahead", "left", "right"] },
+                  "signal": { "type": "string", "minLength": 1 }
+                }
+              },
+              {
+                "type": "object", "required": ["at", "no_signal"], "additionalProperties": false,
+                "properties": {
+                  "at": { "type": "string", "enum": ["here", "ahead", "left", "right"] },
+                  "no_signal": { "type": "string", "minLength": 1 }
+                }
+              },
+              {
+                "type": "object", "required": ["always"], "additionalProperties": false,
+                "properties": { "always": { "type": "boolean", "enum": [true] } }
+              }
+            ]
+          },
+          "do": { "type": "string", "enum": ["forward", "turn_left", "turn_right", "turn_around", "wait"] },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  }
+}

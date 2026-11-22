@@ -1,0 +1,12 @@
+{
+  "kind": "bugs",
+  "doc": {
+    "id": "bad",
+    "name": "B",
+    "ruleset": "walker",
+    "glyph": "triangle",
+    "palette_key": "k",
+    "speed": 3
+  },
+  "expect": "unexpected property"
+}

@@ -1,0 +1,8 @@
+{
+  "id": "walker",
+  "rules": [
+    { "when": { "at": "left", "signal": "beam" }, "do": "turn_left" },
+    { "when": { "at": "ahead", "tile": "wall" }, "do": "turn_right" },
+    { "when": { "always": true }, "do": "forward" }
+  ]
+}

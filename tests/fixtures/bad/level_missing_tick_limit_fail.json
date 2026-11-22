@@ -1,0 +1,50 @@
+{
+  "kind": "levels",
+  "doc": {
+    "id": "bad",
+    "title": "Fixture: corridor",
+    "tiles": [
+      "#######",
+      "#.....#",
+      "#.###.#",
+      "#..~.G#",
+      "#######"
+    ],
+    "legend": {
+      "#": "wall",
+      ".": "floor",
+      "~": "hazard",
+      "G": "goal"
+    },
+    "spawns": [
+      {
+        "bug": "walker",
+        "cell": [
+          1,
+          1
+        ],
+        "facing": "E"
+      }
+    ],
+    "palette": [
+      {
+        "condition": "beacon",
+        "count": 1
+      },
+      {
+        "condition": "block",
+        "count": 1
+      }
+    ],
+    "placeable": "all_floor",
+    "fixed_conditions": [],
+    "win": {
+      "type": "all_exited"
+    },
+    "fail": [
+      "bug_on_hazard"
+    ],
+    "tick_limit": 30
+  },
+  "expect": "must include 'tick_limit'"
+}

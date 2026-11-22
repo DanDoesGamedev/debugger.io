@@ -1,0 +1,11 @@
+{
+  "kind": "bugs",
+  "doc": {
+    "id": "bad",
+    "name": "B",
+    "ruleset": "ghost",
+    "glyph": "triangle",
+    "palette_key": "k"
+  },
+  "expect": "unknown ruleset 'ghost'"
+}

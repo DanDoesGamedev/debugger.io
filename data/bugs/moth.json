@@ -1,0 +1,8 @@
+{
+  "id": "moth",
+  "name": "Moth",
+  "description": "Only moves toward light. In the dark it waits.",
+  "ruleset": "moth",
+  "glyph": "chevron",
+  "palette_key": "bug_moth"
+}

@@ -1,0 +1,15 @@
+{
+  "kind": "rules",
+  "doc": {
+    "id": "bad",
+    "rules": [
+      {
+        "when": {
+          "always": true
+        },
+        "do": "jump"
+      }
+    ]
+  },
+  "expect": "not in"
+}

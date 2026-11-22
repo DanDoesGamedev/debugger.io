@@ -1,0 +1,8 @@
+{
+  "id": "ant",
+  "name": "Ant",
+  "description": "Always walks. Steers toward scent, shies left from heat, turns right at walls.",
+  "ruleset": "ant",
+  "glyph": "triangle",
+  "palette_key": "bug_ant"
+}

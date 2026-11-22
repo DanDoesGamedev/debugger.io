@@ -1,0 +1,12 @@
+{
+  "id": "ant",
+  "description": "Scent-seeking walker.",
+  "rules": [
+    { "when": { "at": "ahead", "signal": "scent" }, "do": "forward", "note": "scent ahead: keep going" },
+    { "when": { "at": "left", "signal": "scent" }, "do": "turn_left", "note": "scent left: turn to it" },
+    { "when": { "at": "right", "signal": "scent" }, "do": "turn_right", "note": "scent right: turn to it" },
+    { "when": { "at": "ahead", "signal": "heat" }, "do": "turn_left", "note": "heat ahead: veer left" },
+    { "when": { "at": "ahead", "tile": "wall" }, "do": "turn_right", "note": "wall ahead: turn right" },
+    { "when": { "always": true }, "do": "forward", "note": "otherwise walk" }
+  ]
+}

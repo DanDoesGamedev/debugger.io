@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="Tunables" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tunables/tunables.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+solver_node_budget = 400000
+solver_max_k = 6
+playback_ticks_per_sec = 4.0
+playback_speed_min = 1.0
+playback_speed_max = 20.0
+hot_reload_poll_sec = 1.0
+cell_px = 56
+cell_gap_px = 2
+grid_margin_px = 24
+panel_width_px = 320
+level_list_width_px = 220
+ui_separation_px = 8
+font_size = 15
+title_font_size = 22
+trace_rows_visible = 10
+bug_glyph_scale = 0.62
+condition_glyph_scale = 0.46
+goal_ring_scale = 0.7
+ring_width_px = 3.0
+highlight_ring_scale = 0.9
+signal_overlay_alpha = 0.28
+hazard_stripe_count = 4
+path_dot_scale = 0.08
+palette = {
+"background": Color(0.07, 0.08, 0.1, 1),
+"panel": Color(0.11, 0.12, 0.15, 1),
+"text": Color(0.88, 0.9, 0.93, 1),
+"text_dim": Color(0.55, 0.58, 0.64, 1),
+"floor": Color(0.18, 0.2, 0.24, 1),
+"wall": Color(0.36, 0.38, 0.44, 1),
+"hazard": Color(0.55, 0.16, 0.2, 1),
+"hazard_stripe": Color(0.72, 0.24, 0.27, 1),
+"goal": Color(0.3, 0.85, 0.55, 1),
+"placeable": Color(0.21, 0.24, 0.29, 1),
+"bug_ant": Color(0.98, 0.62, 0.22, 1),
+"bug_moth": Color(0.82, 0.8, 1, 1),
+"bug_beetle": Color(0.35, 0.78, 0.95, 1),
+"cond_lamp": Color(1, 0.92, 0.45, 1),
+"cond_sugar": Color(0.95, 0.95, 0.95, 1),
+"cond_heater": Color(1, 0.4, 0.25, 1),
+"cond_pebble": Color(0.6, 0.55, 0.5, 1),
+"signal_light": Color(1, 0.92, 0.45, 1),
+"signal_scent": Color(0.95, 0.95, 0.95, 1),
+"signal_heat": Color(1, 0.4, 0.25, 1),
+"fixed_marker": Color(0.1, 0.1, 0.12, 1),
+"highlight_fail": Color(1, 0.2, 0.3, 1),
+"highlight_select": Color(0.4, 0.8, 1, 1),
+"path": Color(1, 1, 1, 0.5),
+"win": Color(0.3, 0.85, 0.55, 1),
+"fail": Color(1, 0.35, 0.4, 1),
+"missing": Color(1, 0, 1, 1)
+}

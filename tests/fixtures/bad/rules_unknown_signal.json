@@ -1,0 +1,22 @@
+{
+  "kind": "rules",
+  "doc": {
+    "id": "bad",
+    "rules": [
+      {
+        "when": {
+          "at": "ahead",
+          "signal": "smell"
+        },
+        "do": "forward"
+      },
+      {
+        "when": {
+          "always": true
+        },
+        "do": "wait"
+      }
+    ]
+  },
+  "expect": "no condition emits"
+}

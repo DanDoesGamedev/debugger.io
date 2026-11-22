@@ -1,0 +1,22 @@
+{
+  "id": "f02",
+  "title": "Fixture: two bugs",
+  "tiles": [
+    "########",
+    "#......#",
+    "#......#",
+    "#.....G#",
+    "########"
+  ],
+  "legend": { "#": "wall", ".": "floor", "G": "goal" },
+  "spawns": [
+    { "bug": "walker", "cell": [1, 3], "facing": "E" },
+    { "bug": "seeker", "cell": [1, 1], "facing": "E" }
+  ],
+  "palette": [ { "condition": "beacon", "count": 2 }, { "condition": "block", "count": 1 } ],
+  "placeable": "all_floor",
+  "fixed_conditions": [ { "condition": "block", "cell": [4, 1] } ],
+  "win": { "type": "all_exited" },
+  "fail": [ "bug_on_hazard", "tick_limit" ],
+  "tick_limit": 24
+}

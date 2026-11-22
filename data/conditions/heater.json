@@ -1,0 +1,10 @@
+{
+  "id": "heater",
+  "name": "Heater",
+  "description": "Gives off heat to its cell and neighbours. Beetles reverse, ants veer left.",
+  "signal": "heat",
+  "range": 1,
+  "blocks": false,
+  "glyph": "ring",
+  "palette_key": "cond_heater"
+}

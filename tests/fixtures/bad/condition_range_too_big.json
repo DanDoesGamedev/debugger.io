@@ -1,0 +1,13 @@
+{
+  "kind": "conditions",
+  "doc": {
+    "id": "bad",
+    "name": "C",
+    "signal": "beam",
+    "range": 9,
+    "blocks": false,
+    "glyph": "circle",
+    "palette_key": "k"
+  },
+  "expect": "> maximum"
+}

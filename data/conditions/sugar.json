@@ -1,0 +1,10 @@
+{
+  "id": "sugar",
+  "name": "Sugar",
+  "description": "Gives off scent to its cell and neighbours. Ants steer toward scent.",
+  "signal": "scent",
+  "range": 1,
+  "blocks": false,
+  "glyph": "diamond",
+  "palette_key": "cond_sugar"
+}

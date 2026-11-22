@@ -1,0 +1,16 @@
+{
+  "kind": "rules",
+  "doc": {
+    "id": "bad",
+    "rules": [
+      {
+        "when": {
+          "at": "ahead",
+          "tile": "wall"
+        },
+        "do": "turn_left"
+      }
+    ]
+  },
+  "expect": "last rule must be"
+}

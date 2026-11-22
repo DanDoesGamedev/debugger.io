@@ -1,0 +1,8 @@
+{
+  "id": "beetle",
+  "name": "Beetle",
+  "description": "Always walks. Reverses away from heat, turns left at walls.",
+  "ruleset": "beetle",
+  "glyph": "dart",
+  "palette_key": "bug_beetle"
+}

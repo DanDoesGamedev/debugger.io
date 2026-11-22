@@ -1,0 +1,10 @@
+{
+  "id": "lamp",
+  "name": "Lamp",
+  "description": "Gives off light to its cell and neighbours. Moths follow light.",
+  "signal": "light",
+  "range": 1,
+  "blocks": false,
+  "glyph": "circle",
+  "palette_key": "cond_lamp"
+}

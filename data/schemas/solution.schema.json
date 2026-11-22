@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "required": ["level", "min_size", "solution_count", "placements", "nodes_explored", "level_digest"],
+  "additionalProperties": false,
+  "properties": {
+    "level": { "type": "string", "minLength": 1 },
+    "min_size": { "type": "integer", "minimum": 0 },
+    "solution_count": { "type": "integer", "minimum": 1 },
+    "nodes_explored": { "type": "integer", "minimum": 0 },
+    "level_digest": { "type": "string", "minLength": 1 },
+    "placements": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["condition", "cell"], "additionalProperties": false,
+        "properties": {
+          "condition": { "type": "string", "minLength": 1 },
+          "cell": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0 } }
+        }
+      }
+    },
+    "win_tick": { "type": "integer", "minimum": 0 }
+  }
+}

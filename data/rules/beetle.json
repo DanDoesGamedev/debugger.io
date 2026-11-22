@@ -1,0 +1,9 @@
+{
+  "id": "beetle",
+  "description": "Heat-averse walker.",
+  "rules": [
+    { "when": { "at": "ahead", "signal": "heat" }, "do": "turn_around", "note": "heat ahead: reverse" },
+    { "when": { "at": "ahead", "tile": "wall" }, "do": "turn_left", "note": "wall ahead: turn left" },
+    { "when": { "always": true }, "do": "forward", "note": "otherwise walk" }
+  ]
+}

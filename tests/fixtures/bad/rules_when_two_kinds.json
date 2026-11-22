@@ -1,0 +1,23 @@
+{
+  "kind": "rules",
+  "doc": {
+    "id": "bad",
+    "rules": [
+      {
+        "when": {
+          "at": "here",
+          "tile": "wall",
+          "signal": "beam"
+        },
+        "do": "wait"
+      },
+      {
+        "when": {
+          "always": true
+        },
+        "do": "wait"
+      }
+    ]
+  },
+  "expect": "matches no oneOf"
+}

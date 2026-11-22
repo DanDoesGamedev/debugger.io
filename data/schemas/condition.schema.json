@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "required": ["id", "name", "range", "blocks", "glyph", "palette_key"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "signal": { "type": "string", "minLength": 1 },
+    "range": { "type": "integer", "minimum": 0, "maximum": 4 },
+    "blocks": { "type": "boolean" },
+    "glyph": { "type": "string", "enum": ["circle", "square", "ring", "diamond"] },
+    "palette_key": { "type": "string", "minLength": 1 }
+  }
+}

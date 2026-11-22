@@ -1,0 +1,21 @@
+{
+  "kind": "rules",
+  "doc": {
+    "id": "bad",
+    "rules": [
+      {
+        "when": {
+          "always": true
+        },
+        "do": "wait"
+      },
+      {
+        "when": {
+          "always": true
+        },
+        "do": "forward"
+      }
+    ]
+  },
+  "expect": "is 'always' but is not last"
+}

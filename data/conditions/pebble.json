@@ -1,0 +1,9 @@
+{
+  "id": "pebble",
+  "name": "Pebble",
+  "description": "Blocks its cell. Every bug reads it as a wall.",
+  "range": 0,
+  "blocks": true,
+  "glyph": "square",
+  "palette_key": "cond_pebble"
+}

@@ -1,0 +1,12 @@
+{
+  "kind": "conditions",
+  "doc": {
+    "id": "bad",
+    "name": "C",
+    "range": 0,
+    "blocks": false,
+    "glyph": "circle",
+    "palette_key": "k"
+  },
+  "expect": "neither a signal"
+}

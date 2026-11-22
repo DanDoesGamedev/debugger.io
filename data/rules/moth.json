@@ -1,0 +1,10 @@
+{
+  "id": "moth",
+  "description": "Light-follower. Idle in the dark.",
+  "rules": [
+    { "when": { "at": "ahead", "signal": "light" }, "do": "forward", "note": "light ahead: fly on" },
+    { "when": { "at": "left", "signal": "light" }, "do": "turn_left", "note": "light left: turn to it" },
+    { "when": { "at": "right", "signal": "light" }, "do": "turn_right", "note": "light right: turn to it" },
+    { "when": { "always": true }, "do": "wait", "note": "dark: wait" }
+  ]
+}
