@@ -13,7 +13,7 @@ func _initialize() -> void:
 	_args = OS.get_cmdline_user_args()
 	_main = load("res://main.tscn").instantiate()
 	_main.progress_path = SHOT_PROGRESS  # never touch the player's save
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SHOT_PROGRESS))
+	if FileAccess.file_exists(SHOT_PROGRESS): DirAccess.remove_absolute(ProjectSettings.globalize_path(SHOT_PROGRESS))
 	root.add_child(_main)
 
 
@@ -21,11 +21,11 @@ func _process(_delta: float) -> bool:
 	_frames_waited += 1
 	if _frames_waited == 1:
 		_setup()
-	elif _frames_waited == 1 + 1 + 1:
+	elif _frames_waited >= Tunables.load_default().screenshot_settle_frames:
 		var img := root.get_viewport().get_texture().get_image()
 		var out := _args[1] if _args.size() > 1 else "user://shot.png"
 		img.save_png(out)
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SHOT_PROGRESS))
+		if FileAccess.file_exists(SHOT_PROGRESS): DirAccess.remove_absolute(ProjectSettings.globalize_path(SHOT_PROGRESS))
 		print("saved %s" % out)
 		quit()
 	return false

@@ -121,7 +121,9 @@ func _cmd_solve() -> int:
 		var r := Solver.solve(lvl, tun.solver_node_budget, tun.solver_max_k)
 		var ms := Time.get_ticks_msec() - t0
 		var sol := " ".join(_place_strings(Placement.sorted(r.placements, lvl.width)))
-		var status := "yes" if r.solvable else ("BUDGET" if r.budget_exhausted else "no")
+		var status := "yes"
+		if not r.solvable:
+			status = "BUDGET" if r.budget_exhausted else ("MAX_K" if r.truncated else "no")
 		print("%-6s %-9s %-5d %-6d %-8d %-6d %s" % [id, status, r.min_size, r.solution_count, r.nodes_explored, ms, sol])
 		if not r.solvable:
 			code = Exit.SIM_FAIL

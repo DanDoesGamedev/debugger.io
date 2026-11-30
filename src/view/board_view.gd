@@ -32,22 +32,53 @@ func _on_session_changed() -> void:
 	queue_redraw()
 
 
+## The board fills whatever space the layout gives it: cells shrink to fit large
+## levels (never below cell_min_px) and never grow beyond cell_px.
 func _resize() -> void:
 	if session == null or session.level == null:
 		return
-	custom_minimum_size = Vector2(_pitch() * session.level.width, _pitch() * session.level.height)
+	var min_pitch := float(tun.cell_min_px + tun.cell_gap_px)
+	custom_minimum_size = Vector2(min_pitch * session.level.width, min_pitch * session.level.height)
+	queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		queue_redraw()
+	elif what == NOTIFICATION_MOUSE_EXIT:
+		hover_cell = Vector2i(-1, -1)
+		queue_redraw()
 
 
 func _pitch() -> float:
-	return float(tun.cell_px + tun.cell_gap_px)
+	var full := float(tun.cell_px + tun.cell_gap_px)
+	if session == null or session.level == null or size.x <= 0.0 or size.y <= 0.0:
+		return full
+	var fit := minf(size.x / session.level.width, size.y / session.level.height)
+	return maxf(minf(full, floorf(fit)), float(tun.cell_min_px + tun.cell_gap_px))
+
+
+## Drawn cell edge (pitch minus gap). All glyph sizes scale from this.
+func cell_size() -> float:
+	return _pitch() - tun.cell_gap_px
+
+
+func _origin() -> Vector2:
+	if session == null or session.level == null:
+		return Vector2.ZERO
+	var used := Vector2(session.level.width, session.level.height) * _pitch()
+	return (Rect2(Vector2.ZERO, size).get_center() - Rect2(Vector2.ZERO, used).get_center()).floor().max(Vector2.ZERO)
 
 
 func cell_rect(c: Vector2i) -> Rect2:
-	return Rect2(Vector2(c) * _pitch(), Vector2(tun.cell_px, tun.cell_px))
+	return Rect2(_origin() + Vector2(c) * _pitch(), Vector2(cell_size(), cell_size()))
 
 
 func cell_at(pos: Vector2) -> Vector2i:
-	var c := Vector2i(floori(pos.x / _pitch()), floori(pos.y / _pitch()))
+	var local := pos - _origin()
+	if local.x < 0.0 or local.y < 0.0:
+		return Vector2i(-1, -1)
+	var c := Vector2i(floori(local.x / _pitch()), floori(local.y / _pitch()))
 	if session.level == null or not session.level.grid().in_bounds(c):
 		return Vector2i(-1, -1)
 	return c
@@ -66,12 +97,6 @@ func _gui_input(event: InputEvent) -> void:
 		if c.x >= 0:
 			cell_pressed.emit(c, event.button_index)
 			accept_event()
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_MOUSE_EXIT:
-		hover_cell = Vector2i(-1, -1)
-		queue_redraw()
 
 
 func _draw() -> void:
@@ -102,7 +127,7 @@ func _draw_tile(c: Vector2i, tile: StringName) -> void:
 			_draw_stripes(r)
 		Vocab.TILE_GOAL:
 			draw_rect(r, tun.colour("floor"))
-			draw_arc(r.get_center(), tun.cell_px * tun.goal_ring_scale, 0.0, TAU, tun.cell_px, tun.colour("goal"), tun.ring_width_px)
+			draw_arc(r.get_center(), cell_size() * tun.goal_ring_scale, 0.0, TAU, tun.arc_points, tun.colour("goal"), tun.ring_width_px)
 		_:
 			var key := "placeable" if session.level.placeable_set.has(c) and session.mode == PlaySession.Mode.EDIT else "floor"
 			draw_rect(r, tun.colour(key))
@@ -132,20 +157,20 @@ func _draw_condition(id: StringName, cell: Vector2i, fixed: bool) -> void:
 	var def: ConditionDef = DefRegistry.active().condition(id)
 	var r := cell_rect(cell)
 	var center := r.get_center()
-	var rad := tun.cell_px * tun.condition_glyph_scale
+	var rad := cell_size() * tun.condition_glyph_scale
 	var col := tun.colour(def.palette_key)
 	match def.glyph:
 		&"circle":
 			draw_circle(center, rad, col)
 		&"ring":
-			draw_arc(center, rad, 0.0, TAU, tun.cell_px, col, tun.ring_width_px)
+			draw_arc(center, rad, 0.0, TAU, tun.arc_points, col, tun.ring_width_px)
 		&"square":
 			draw_rect(Rect2(center, Vector2.ZERO).grow(rad), col)
 		_:
 			draw_colored_polygon(_shape(def.glyph, center, rad, Dir.E), col)
 	if fixed:
 		# Fixed (level-authored) conditions get a corner notch: not removable.
-		var notch := tun.cell_px * tun.fixed_notch_scale
+		var notch := cell_size() * tun.fixed_notch_scale
 		draw_rect(Rect2(r.position, Vector2(notch, notch)), tun.colour("text_dim"))
 
 
@@ -156,7 +181,7 @@ func _draw_paths() -> void:
 	var col := tun.colour("path")
 	for i in path.size():
 		var p := cell_rect(path[i]).get_center()
-		draw_circle(p, tun.cell_px * tun.path_dot_scale, col)
+		draw_circle(p, cell_size() * tun.path_dot_scale, col)
 		if i > 0:
 			draw_line(cell_rect(path[i - 1]).get_center(), p, col, tun.path_width_px)
 
@@ -172,7 +197,7 @@ func _draw_bugs() -> void:
 		var cell := JsonUtil.as_cell(b["c"])
 		var center := cell_rect(cell).get_center()
 		var def: BugDef = DefRegistry.active().bug(session.level.spawns[idx].bug_id)
-		var rad := tun.cell_px * tun.bug_glyph_scale
+		var rad := cell_size() * tun.bug_glyph_scale
 		var col := tun.colour(def.palette_key)
 		if status == Vocab.STATUS_DEAD:
 			var d := Vector2(rad, rad)
@@ -180,11 +205,11 @@ func _draw_bugs() -> void:
 			draw_line(center + Vector2(-rad, rad), center + Vector2(rad, -rad), col, tun.ring_width_px)
 		else:
 			draw_colored_polygon(_shape(def.glyph, center, rad, Dir.from_name(b["f"])), col)
-		var ring := tun.cell_px * tun.highlight_ring_scale
+		var ring := cell_size() * tun.highlight_ring_scale
 		if idx == failing:
-			draw_arc(center, ring, 0.0, TAU, tun.cell_px, tun.colour("highlight_fail"), tun.ring_width_px)
+			draw_arc(center, ring, 0.0, TAU, tun.arc_points, tun.colour("highlight_fail"), tun.ring_width_px)
 		elif idx == session.selected_bug and frame["bugs"].size() > 1:
-			draw_arc(center, ring, 0.0, TAU, tun.cell_px, tun.colour("highlight_select"), tun.path_width_px)
+			draw_arc(center, ring, 0.0, TAU, tun.arc_points, tun.colour("highlight_select"), tun.path_width_px)
 
 
 ## Unit-space polygon from tunables, scaled and rotated so +x points along `facing`.

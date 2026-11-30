@@ -68,3 +68,11 @@ func test_cycle_detection_gives_same_verdict() -> void:
 	assert_eq(fast.result.status, plain.result.status)
 	assert_eq(fast.result.reason, plain.result.reason)
 	assert_true(fast.state.tick < plain.state.tick, "cycle should be caught early")
+
+
+func test_max_k_cutoff_reported_as_truncated_not_unsolvable() -> void:
+	var r := Solver.solve(DefRegistry.active().level(&"f04"), BUDGET, 0)
+	assert_false(r.solvable)
+	assert_true(r.truncated, "max_k=0 on a min-1 level must be 'truncated'")
+	var full := _solve("f03")
+	assert_false(full.truncated, "a genuinely unsolvable level is not truncated")

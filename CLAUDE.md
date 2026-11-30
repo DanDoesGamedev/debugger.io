@@ -10,8 +10,9 @@ Siblings: Human Resource Machine, 7 Billion Humans. Refs: PuzzleScript, Braitenb
 
 ## Invariants (break one = stop and ask)
 1. **No numeric literals outside `tunables/tunables.tres`.** In `src/` and `tools/`
-   only `0`, `1`, `-1` (and `0.0`/`1.0`) are allowed. Enforced by `tests/test_lint.gd`.
-   Counts come from enums (`Dir.COUNT`) or data.
+   only `0`, `1`, `-1` (and `0.0`/`1.0`) are allowed, never combined (`1 + 1` is a literal).
+   Format facts (a cell has 2 components) go in the `lint:structural` block of `Vocab`.
+   Counts come from enums (`Dir.COUNT`) or data. Enforced by `tests/test_lint.gd`.
 2. **Content is data.** Levels, bugs, conditions, rulesets: JSON under `data/`,
    schema-validated (`data/schemas/`) plus semantic checks. Logic lives in code.
    Never hardcode an id in logic.
@@ -23,8 +24,9 @@ Siblings: Human Resource Machine, 7 Billion Humans. Refs: PuzzleScript, Braitenb
    no SceneTree, no autoloads, no `Engine`/`OS`/`Time`. Must run headless.
 6. **Determinism.** Fixed integer tick, no RNG, no floats in sim state, ordered
    iteration only (Arrays, insertion-ordered Dicts). Same input → byte-identical trace.
-7. **Hot-reload is view-only.** Sim snapshots tunables at `Simulation.create`;
-   trace header carries the tunables hash.
+7. **Tunables never reach the sim.** Sim behaviour depends only on data + placements.
+   Hot-reload changes the view (and the solver budget); the trace header records the
+   tunables hash current at run time for provenance.
 
 ## Layout
 ```
@@ -40,7 +42,7 @@ src/core/          Dir, Grid, BugState, ConditionState, SimState, Senses,
 src/data/          DefRegistry, SchemaValidator, SemanticValidator, factories, Json
 src/solver/        Solver
 src/view/          main.gd + view nodes (only Node code in the project)
-tools/             cli.gd, test.sh
+tools/             cli.gd, test.sh, screenshot.gd (UI → PNG; needs a display)
 tests/             run_tests.gd + test_*.gd, fixtures/
 ```
 

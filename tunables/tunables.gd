@@ -18,6 +18,9 @@ const PATH := "res://tunables/tunables.tres"
 @export_group("Layout")
 @export var cell_px: int
 @export var cell_gap_px: int
+@export var cell_min_px: int
+@export var arc_points: int
+@export var screenshot_settle_frames: int
 @export var grid_margin_px: int
 @export var panel_width_px: int
 @export var level_list_width_px: int

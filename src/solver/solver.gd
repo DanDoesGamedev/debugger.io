@@ -52,6 +52,10 @@ func _solve(level: LevelDef, budget: int, max_k: int) -> SolveResult:
 			_res.solvable = true
 			_res.min_size = k
 			return _res
+	# Searched every size up to max_k without a win, but larger sizes were possible:
+	# that is "unknown", not "unsolvable".
+	if top < mini(level.palette_total(), _cells.size()):
+		_res.truncated = true
 	return _res
 
 

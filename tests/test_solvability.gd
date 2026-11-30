@@ -16,6 +16,7 @@ func test_every_level_solvable_and_matches_stored_solution() -> void:
 		var lvl := reg.level(id)
 		var r := Solver.solve(lvl, tun.solver_node_budget, tun.solver_max_k)
 		assert_false(r.budget_exhausted, "%s: budget exhausted (%d nodes)" % [id, r.nodes_explored])
+		assert_false(r.truncated, "%s: search cut off by solver_max_k" % id)
 		assert_true(r.solvable, "%s: unsolvable" % id)
 		assert_true(r.min_size >= 1, "%s: solvable with zero placements" % id)
 		if not reg.solutions.has(id):

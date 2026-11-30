@@ -12,6 +12,9 @@ playback_speed_max = 20.0
 hot_reload_poll_sec = 1.0
 cell_px = 56
 cell_gap_px = 2
+cell_min_px = 20
+arc_points = 48
+screenshot_settle_frames = 3
 grid_margin_px = 24
 panel_width_px = 300
 level_list_width_px = 220
@@ -53,7 +56,7 @@ palette = {
 "hazard": Color(0.55, 0.16, 0.2, 1),
 "hazard_stripe": Color(0.72, 0.24, 0.27, 1),
 "goal": Color(0.3, 0.85, 0.55, 1),
-"placeable": Color(0.21, 0.24, 0.29, 1),
+"placeable": Color(0.23, 0.27, 0.33, 1),
 "bug_ant": Color(0.98, 0.62, 0.22, 1),
 "bug_moth": Color(0.82, 0.8, 1, 1),
 "bug_beetle": Color(0.35, 0.78, 0.95, 1),

@@ -29,6 +29,12 @@ const FAILS: Array[StringName] = [FAIL_HAZARD, FAIL_TICK_LIMIT]
 
 const PLACEABLE_ALL_FLOOR := "all_floor"
 
+## Structural constants: facts about the data format, not feel. The ONLY place in
+## src/ or tools/ where literals other than 0/1/-1 may appear (lint exempts this block).
+# lint:structural-begin
+const CELL_COMPONENTS := 2  # a cell is [x, y]
+# lint:structural-end
+
 
 static func sense_from_name(n: String) -> int:
 	return SENSE_NAMES.find(StringName(n))

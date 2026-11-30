@@ -34,3 +34,11 @@ func test_solve_single_level() -> void:
 func test_bad_place_rejected() -> void:
 	var r := _cli(["run", "l01", "--place", "heater@0,0"])
 	assert_eq(r["code"], 1, r["out"])
+
+
+func test_two_cli_runs_identical_digest() -> void:
+	var a := _cli(["run", "l05", "--solution"])
+	var b := _cli(["run", "l05", "--solution"])
+	var da := String(a["out"]).get_slice("digest=", 1).strip_edges()
+	assert_true(da.length() > 0, a["out"])
+	assert_eq(da, String(b["out"]).get_slice("digest=", 1).strip_edges(), "cross-process determinism")

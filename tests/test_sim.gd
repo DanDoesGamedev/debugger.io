@@ -132,3 +132,55 @@ func test_trace_shape() -> void:
 	assert_eq(last["result"], "fail")
 	var t1: Dictionary = JSON.parse_string(lines[1 + 1])
 	assert_eq(int(t1["bugs"][0]["r"]), reg.ruleset(&"walker").rules.size() - 1, "rule index in trace")
+
+
+func test_win_beats_tick_limit_on_same_tick() -> void:
+	var lvl := reg.level(&"f01")
+	var sim := Simulation.create(lvl, [] as Array[Placement])
+	var r := sim.run()
+	assert_true(r.is_win())
+	lvl.tick_limit = r.tick  # exit lands exactly on the limit
+	var again := Simulation.create(lvl, [] as Array[Placement]).run()
+	assert_true(again.is_win(), "exit on the last tick must be a WIN")
+	lvl.tick_limit = r.tick - 1
+	var late := Simulation.create(lvl, [] as Array[Placement]).run()
+	assert_eq(late.reason, Vocab.FAIL_TICK_LIMIT)
+
+
+func test_events_applied_in_spawn_order() -> void:
+	var sim := _sim("f02")
+	var a: BugState = sim.state.bugs[0]
+	var b: BugState = sim.state.bugs[1]
+	a.cell = Vector2i(5, 3)
+	a.facing = Dir.E  # steps onto goal (6,3)
+	b.cell = Vector2i(5, 2)
+	b.facing = Dir.S
+	var f := Senses.read(a, sim.state)
+	var intents: Array[Intent] = [Actions.intend(Vocab.Action.FORWARD, a, f)]
+	b.cell = Vector2i(6, 2)  # steps S onto goal too
+	intents.append(Actions.intend(Vocab.Action.FORWARD, b, Senses.read(b, sim.state)))
+	var events := Actions.apply_all(intents, sim.state)
+	assert_eq(events.size(), 1 + 1)
+	assert_eq(int(events[0]["bug"]), 0, "spawn order first")
+	assert_eq(int(events[1]["bug"]), 1)
+
+
+func test_exited_and_dead_bugs_freeze_and_report_rule_minus_one() -> void:
+	var sim := _sim("f01")
+	sim.run()
+	var lines := sim.trace.to_jsonl().strip_edges().split("\n")
+	var last_tick: Dictionary = JSON.parse_string(lines[lines.size() - 1 - 1])
+	assert_eq(String(last_tick["bugs"][0]["s"]), "exited")
+	var hz := _sim("f03")
+	hz.run()
+	var dead_cell := hz.state.bugs[0].cell
+	hz.result.status = SimResult.Status.PENDING  # force extra ticks past death
+	hz.step()
+	assert_eq(hz.state.bugs[0].cell, dead_cell, "dead bug must not move")
+	assert_eq(hz.state.bugs[0].last_rule, -1, "dead bug fires no rule")
+
+
+func test_placement_rejects_occupied_cell() -> void:
+	var lvl := reg.level(&"f02")
+	var two: Array[Placement] = [Placement.make(&"beacon", Vector2i(2, 2)), Placement.make(&"beacon", Vector2i(2, 2))]
+	assert_error_contains(Placement.validate(lvl, two), "already occupied")

@@ -27,13 +27,14 @@ A phase is closed only when its acceptance test passes inside `tools/test.sh`.
 2. `tick += 1`.
 3. Every *alive* bug senses the start-of-tick snapshot (`here/ahead/left/right`).
 4. `RuleEngine.first_match` → rule index → action → intent.
-5. Intents applied in spawn order. `forward` into a wall reads `bumped` and stays.
+5. Intents applied in spawn order. `forward` into a wall: the bug stays put (not sensed, not traced).
 6. Entering `goal` → `exited`. Entering `hazard` → `dead`.
 7. Outcome: any dead → FAIL(`bug_on_hazard`, first dead bug). All exited → WIN.
    `tick >= tick_limit` → FAIL(`tick_limit`, first alive bug).
 
 ### Trace (JSONL)
-- Line 1 header: `{level, placements, tunables_hash, engine}`.
+- Line 1: `{"header": {level, placements, tunables_hash, engine}}`. Keys inside each line are
+  emitted sorted (Godot `JSON.stringify`), so `bugs` precedes `t`.
 - One line per tick: `{t, bugs:[{i, c:[x,y], f, s, r}]}`; `r` = rule index fired (-1 if
   not alive at sense time).
 - Last line: `{result, reason, bug, tick}`.
@@ -108,6 +109,7 @@ conditions. Teaching order: one new idea per level for 1–5, combinations 6–1
 **Acceptance**
 - All 10 pass P2 acceptance.
 - Ordered by `min_size` ascending (ties in any order): `l01`..`l10` order matches.
+- `solve` must not report `BUDGET` or `MAX_K` for any level.
 - Each level introduces or combines at most two concepts (checked by human).
 
 **Human check**: play 3 levels; flag any that feel like trial-and-error.

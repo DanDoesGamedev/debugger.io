@@ -62,7 +62,7 @@ func select_level(id: StringName) -> void:
 	if _level_list.get_selected_items() != PackedInt32Array([idx]):
 		_level_list.select(idx)
 	_title.text = "%s  %s" % [id, lvl.title]
-	_hint.text = lvl.hint
+	_hint.text = "%s\nGoal: every bug into a green ring. Red stripes kill." % lvl.hint
 	_build_palette()
 	_refresh()
 
@@ -72,6 +72,8 @@ func press_cell(cell: Vector2i, button: int) -> void:
 
 
 func toggle_play() -> void:
+	if session.level == null:
+		return
 	if session.at_end():
 		session.seek(0)
 	session.ensure_run()
@@ -104,8 +106,14 @@ func _process(delta: float) -> void:
 	_refresh()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+## _input (not _unhandled_input): shortcuts must work whichever control has focus.
+## Keys we handle are consumed, so a focused button can't also react to Space.
+func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	if session.level == null:
+		return
+	if event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
 		return
 	match event.keycode:
 		KEY_SPACE:
@@ -125,11 +133,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_signals_toggle.button_pressed = not _signals_toggle.button_pressed
 		_:
 			var n: int = event.keycode - KEY_1
-			var keys := session.level.palette.keys() if session.level else []
-			if n >= 0 and n < keys.size():
-				_select_condition(keys[n])
+			var keys := session.level.palette.keys()
+			if n < 0 or n >= keys.size():
 				return
-			return
+			_select_condition(keys[n])
 	get_viewport().set_input_as_handled()
 
 
@@ -197,11 +204,18 @@ func _refresh() -> void:
 	for id in _palette_buttons:
 		var b: Button = _palette_buttons[id]
 		var def := DefRegistry.active().condition(id)
-		b.text = "%s  x%d" % [def.name, session.remaining(id)]
+		b.text = "%d  %s  x%d" % [_palette_buttons.keys().find(id) + 1, def.name, session.remaining(id)]
 		b.tooltip_text = def.description
 	var t := session.tick_now()
 	_tick_label.text = "t %02d / %02d" % [t, session.level.tick_limit]
-	_run_button.text = "Pause" if _playing else "Run"
+	if _playing:
+		_run_button.text = "Pause"
+	elif session.mode == PlaySession.Mode.PLAYBACK and not session.at_end() and session.cursor > 0:
+		_run_button.text = "Resume"
+	elif session.at_end():
+		_run_button.text = "Replay"
+	else:
+		_run_button.text = "Run"
 	_status.text = _status_line()
 	_status.add_theme_color_override("font_color", _status_colour())
 	_code.text = _code_listing()
@@ -217,7 +231,9 @@ func _status_line() -> String:
 	if r.is_win():
 		var best := _best_known()
 		var used := session.placements.size()
-		var verdict := "optimal" if best >= 0 and used <= best else "best known %d" % best
+		if best < 0:
+			return "FIXED  %d placed" % used
+		var verdict := "optimal" if used <= best else "best is %d" % best
 		return "FIXED  %d placed, %s" % [used, verdict]
 	var bug_name := ""
 	if r.bug >= 0:
@@ -335,7 +351,8 @@ func _build_left() -> Control:
 	_level_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_level_list.item_selected.connect(func(i: int) -> void: select_level(DefRegistry.active().level_ids[i]))
 	col.add_child(_level_list)
-	col.add_child(_dim_label("space  run/pause\n. ,   step / back\nr      reset\ns      signals\n1-4    pick condition\nR-click remove"))
+	col.add_child(_dim_label("*  solved   ** optimal"))
+	col.add_child(_dim_label("space  run/pause\n. ,   step / back\nr      reset\ns      signals\n1..    pick condition\nR-click remove"))
 	return col
 
 
@@ -350,13 +367,12 @@ func _build_center() -> Control:
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_hint)
 
-	var center := CenterContainer.new()
-	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	board = BoardView.new()
+	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	board.setup(session, tun)
 	board.cell_pressed.connect(_on_cell_pressed)
-	center.add_child(board)
-	col.add_child(center)
+	col.add_child(board)
 
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", tun.ui_separation_px)
@@ -437,7 +453,7 @@ func _build_palette() -> void:
 	for id in session.level.palette:
 		i += 1
 		var def := DefRegistry.active().condition(id)
-		var b := _button(def.name, func() -> void: _select_condition(id))
+		var b := _button("%d  %s" % [i, def.name], func() -> void: _select_condition(id))
 		b.toggle_mode = true
 		b.button_group = _palette_group
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -496,6 +512,13 @@ func _make_theme() -> Theme:
 	t.set_color("font_selected_color", "ItemList", tun.colour("background"))
 	t.set_stylebox("selected", "ItemList", _box("highlight_select", "highlight_select"))
 	t.set_stylebox("selected_focus", "ItemList", _box("highlight_select", "highlight_select"))
+	var track := _box("border", "border")
+	track.set_content_margin_all(tun.focus_border_px)
+	t.set_stylebox("slider", "HSlider", track)
+	var filled := _box("highlight_select", "highlight_select")
+	filled.set_content_margin_all(tun.focus_border_px)
+	t.set_stylebox("grabber_area", "HSlider", filled)
+	t.set_stylebox("grabber_area_highlight", "HSlider", filled)
 	return t
 
 
@@ -560,8 +583,11 @@ func _check_hot_reload() -> void:
 	if fresh == null:
 		return
 	tun = fresh
+	session.tunables_hash = tun.digest()
 	_root.theme = _make_theme()
 	board.set_tunables(tun)
+	if session.level != null:
+		_build_palette()
 	_refresh()
 	print("tunables reloaded")
 

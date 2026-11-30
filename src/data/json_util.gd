@@ -12,7 +12,7 @@ static func as_int(v: Variant) -> int:
 
 
 static func as_cell(v: Variant) -> Vector2i:
-	if typeof(v) == TYPE_ARRAY and (v as Array).size() == Vector2i.AXIS_Y + 1:
+	if typeof(v) == TYPE_ARRAY and (v as Array).size() == Vocab.CELL_COMPONENTS:
 		return Vector2i(as_int(v[Vector2i.AXIS_X]), as_int(v[Vector2i.AXIS_Y]))
 	return Vector2i(-1, -1)
 

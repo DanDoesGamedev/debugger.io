@@ -10,6 +10,8 @@ var win_tick: int = 0
 var nodes_explored: int = 0
 var pruned: int = 0
 var budget_exhausted: bool = false
+## max_k cut the search short before a solution was found.
+var truncated: bool = false
 
 
 func to_solution_dict(level: LevelDef) -> Dictionary:

@@ -6,7 +6,7 @@ const TEST_PROGRESS := "user://test_progress.json"
 
 
 func _boot() -> Node:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PROGRESS))
+	if FileAccess.file_exists(TEST_PROGRESS): DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PROGRESS))
 	var main: Node = load("res://main.tscn").instantiate()
 	main.progress_path = TEST_PROGRESS
 	tree.root.add_child(main)
@@ -17,7 +17,7 @@ func _boot() -> Node:
 func _finish(main: Node) -> void:
 	tree.root.remove_child(main)
 	main.free()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PROGRESS))
+	if FileAccess.file_exists(TEST_PROGRESS): DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PROGRESS))
 
 
 func test_progress_saved_to_injected_path_only() -> void:
@@ -140,4 +140,48 @@ func test_view_trace_matches_sim_trace() -> void:
 	var direct := Simulation.create(s.level, s.placements, s.tunables_hash)
 	direct.run()
 	assert_eq(s.sim.trace.digest(), direct.trace.digest(), "view and CLI agree")
+	_finish(main)
+
+
+func _key(code: Key, ctrl: bool = false) -> InputEventKey:
+	var ev := InputEventKey.new()
+	ev.keycode = code
+	ev.pressed = true
+	ev.ctrl_pressed = ctrl
+	return ev
+
+
+func test_shortcuts_work_when_a_button_has_focus() -> void:
+	var main := _boot()
+	main._run_button.grab_focus()
+	tree.root.push_input(_key(KEY_SPACE))
+	assert_true(main._playing, "space toggles play even with a focused button")
+	tree.root.push_input(_key(KEY_SPACE))
+	assert_false(main._playing)
+	main._level_list.grab_focus()
+	var before: int = main.session.cursor
+	tree.root.push_input(_key(KEY_RIGHT))
+	assert_eq(main.session.cursor, before + 1, "right arrow steps even with level list focused")
+	_finish(main)
+
+
+func test_modified_keys_ignored() -> void:
+	var main := _boot()
+	main.session.run()
+	tree.root.push_input(_key(KEY_R, true))
+	assert_eq(main.session.mode, PlaySession.Mode.PLAYBACK, "ctrl+R must not reset")
+	tree.root.push_input(_key(KEY_R))
+	assert_eq(main.session.mode, PlaySession.Mode.EDIT, "R resets")
+	_finish(main)
+
+
+func test_board_scales_down_for_large_levels() -> void:
+	var main := _boot()
+	var b: BoardView = main.board
+	b.size = Vector2(200, 200)
+	assert_true(b.cell_size() < float(main.tun.cell_px), "cells shrink to fit")
+	b.size = Vector2(4000, 4000)
+	assert_eq(b.cell_size(), float(main.tun.cell_px), "cells never exceed cell_px")
+	var c := Vector2i(1, 1)
+	assert_eq(b.cell_at(b.cell_rect(c).get_center()), c, "hit-testing matches drawing")
 	_finish(main)
