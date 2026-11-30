@@ -1,0 +1,49 @@
+{
+  "id": "l07",
+  "title": "Left hook",
+  "hint": "Ants never turn left on their own. Heat ahead makes them try.",
+  "tiles": [
+    "##########",
+    "####.~####",
+    "####..G###",
+    "####.#####",
+    "#.......~#",
+    "##########"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "~": "hazard",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "ant",
+      "cell": [
+        1,
+        4
+      ],
+      "facing": "E"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "heater",
+      "count": 1
+    },
+    {
+      "condition": "pebble",
+      "count": 1
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 30
+}

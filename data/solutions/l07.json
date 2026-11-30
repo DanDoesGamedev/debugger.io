@@ -1,0 +1,24 @@
+{
+  "level": "l07",
+  "level_digest": "25500ce52d637f7d0da1da0c049a4130fa17c95cd3c0ebd598e0af00d3dabd2b",
+  "min_size": 2,
+  "nodes_explored": 105,
+  "placements": [
+    {
+      "cell": [
+        4,
+        1
+      ],
+      "condition": "pebble"
+    },
+    {
+      "cell": [
+        6,
+        4
+      ],
+      "condition": "heater"
+    }
+  ],
+  "solution_count": 1,
+  "win_tick": 9
+}

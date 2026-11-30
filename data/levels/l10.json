@@ -1,0 +1,72 @@
+{
+  "id": "l10",
+  "title": "Full house",
+  "hint": "Everything you've learned, at once.",
+  "tiles": [
+    "###########",
+    "#......G###",
+    "###########",
+    "###G#####G#",
+    "###.#####.#",
+    "#.........#",
+    "#.#########",
+    "#~#########",
+    "###########"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "~": "hazard",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "moth",
+      "cell": [
+        1,
+        1
+      ],
+      "facing": "E"
+    },
+    {
+      "bug": "ant",
+      "cell": [
+        2,
+        5
+      ],
+      "facing": "E"
+    },
+    {
+      "bug": "beetle",
+      "cell": [
+        8,
+        5
+      ],
+      "facing": "W"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "lamp",
+      "count": 3
+    },
+    {
+      "condition": "heater",
+      "count": 1
+    },
+    {
+      "condition": "pebble",
+      "count": 1
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 40
+}

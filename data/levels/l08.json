@@ -1,0 +1,48 @@
+{
+  "id": "l08",
+  "title": "Turnaround",
+  "hint": "Beetles can only turn left. Two lefts and a U-turn make a right.",
+  "tiles": [
+    "##########",
+    "#.......~#",
+    "#.##.#####",
+    "#.##G#####",
+    "##########"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "~": "hazard",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "beetle",
+      "cell": [
+        5,
+        1
+      ],
+      "facing": "E"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "heater",
+      "count": 1
+    },
+    {
+      "condition": "pebble",
+      "count": 1
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 40
+}

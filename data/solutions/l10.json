@@ -1,0 +1,31 @@
+{
+  "level": "l10",
+  "level_digest": "1cf0f3b753acba307cb423ec30da7ccb72ca000c69a9c5a45d59903acc9c9d6a",
+  "min_size": 3,
+  "nodes_explored": 5366,
+  "placements": [
+    {
+      "cell": [
+        3,
+        1
+      ],
+      "condition": "lamp"
+    },
+    {
+      "cell": [
+        6,
+        1
+      ],
+      "condition": "lamp"
+    },
+    {
+      "cell": [
+        5,
+        5
+      ],
+      "condition": "heater"
+    }
+  ],
+  "solution_count": 1,
+  "win_tick": 7
+}

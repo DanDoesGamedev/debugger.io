@@ -1,22 +1,15 @@
 {
   "level": "l05",
-  "level_digest": "57c03c422a625c6e88801427f4b9e3e4077f424408142319a8bedb2c5cb7fa0e",
-  "min_size": 2,
-  "nodes_explored": 10,
+  "level_digest": "a13aca4e0a0ea8d63d5c8b235d060a963bf828ef9e002dd0447471f116cfb361",
+  "min_size": 1,
+  "nodes_explored": 21,
   "placements": [
     {
       "cell": [
-        3,
-        1
-      ],
-      "condition": "lamp"
-    },
-    {
-      "cell": [
         5,
-        2
+        3
       ],
-      "condition": "lamp"
+      "condition": "heater"
     }
   ],
   "solution_count": 1,

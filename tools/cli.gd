@@ -104,7 +104,11 @@ func _cmd_solve() -> int:
 	var reg := DefRegistry.active()
 	var tun := Tunables.load_default()
 	var target := _args[1] if _args.size() > 1 and not _args[1].begins_with("--") else "all"
-	var ids: Array[StringName] = reg.level_ids if target == "all" else [StringName(target)] as Array[StringName]
+	var ids: Array[StringName] = []
+	if target == "all":
+		ids = reg.level_ids
+	else:
+		ids.append(StringName(target))
 	var write := _args.has("--write")
 	var code := Exit.OK
 	print("%-6s %-9s %-5s %-6s %-8s %-6s %s" % ["level", "solvable", "min", "count", "nodes", "ms", "solution"])

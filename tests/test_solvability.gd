@@ -46,3 +46,20 @@ func test_levels_ordered_by_min_solution_size() -> void:
 		assert_true(m >= prev, "%s (min %d) is easier than %s (min %d)" % [id, m, prev_id, prev])
 		prev = m
 		prev_id = id
+
+
+## P4 acceptance: exactly ten levels l01..l10, using every bug type and every condition.
+func test_content_complete() -> void:
+	var expected: Array[StringName] = []
+	for i in range(1, 11):
+		expected.append(StringName("l%02d" % i))
+	assert_eq(reg.level_ids, expected, "level ids:")
+	var bug_types: Dictionary = {}
+	var cond_types: Dictionary = {}
+	for id in reg.level_ids:
+		for sp in reg.level(id).spawns:
+			bug_types[sp.bug_id] = true
+		for c in reg.level(id).palette:
+			cond_types[c] = true
+	assert_eq(bug_types.size(), reg.bugs.size(), "every bug type used")
+	assert_eq(cond_types.size(), reg.conditions.size(), "every condition used")

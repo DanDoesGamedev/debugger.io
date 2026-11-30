@@ -1,33 +1,48 @@
 {
   "id": "l05",
-  "title": "Lights on",
-  "hint": "Moths wait in the dark. They only fly toward light.",
+  "title": "Common ground",
+  "hint": "One signal, two readers. Heat turns an ant left but turns a beetle around.",
   "tiles": [
-    "#######",
-    "#.....#",
-    "#####.#",
-    "#####G#",
-    "#######"
+    "###########",
+    "###G#####G#",
+    "###.#####.#",
+    "#.........#",
+    "#.#########",
+    "#~#########",
+    "###########"
   ],
   "legend": {
     "#": "wall",
     ".": "floor",
+    "~": "hazard",
     "G": "goal"
   },
   "spawns": [
     {
-      "bug": "moth",
+      "bug": "ant",
       "cell": [
-        1,
-        1
+        2,
+        3
       ],
       "facing": "E"
+    },
+    {
+      "bug": "beetle",
+      "cell": [
+        8,
+        3
+      ],
+      "facing": "W"
     }
   ],
   "palette": [
     {
-      "condition": "lamp",
-      "count": 3
+      "condition": "heater",
+      "count": 1
+    },
+    {
+      "condition": "pebble",
+      "count": 1
     }
   ],
   "placeable": "all_floor",
@@ -39,5 +54,5 @@
     "bug_on_hazard",
     "tick_limit"
   ],
-  "tick_limit": 20
+  "tick_limit": 30
 }

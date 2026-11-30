@@ -1,0 +1,58 @@
+{
+  "id": "l09",
+  "title": "Night shift",
+  "hint": "Two bugs, two problems. Each only reads its own signal.",
+  "tiles": [
+    "##########",
+    "#.....G###",
+    "##########",
+    "####G#####",
+    "####.#####",
+    "#.......~#",
+    "##########"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "~": "hazard",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "moth",
+      "cell": [
+        1,
+        1
+      ],
+      "facing": "E"
+    },
+    {
+      "bug": "ant",
+      "cell": [
+        1,
+        5
+      ],
+      "facing": "E"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "lamp",
+      "count": 3
+    },
+    {
+      "condition": "sugar",
+      "count": 1
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 30
+}
