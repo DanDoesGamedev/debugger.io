@@ -82,6 +82,8 @@ func test_failing_run_highlights_sim_reported_bug() -> void:
 		var r := s.revealed_result()
 		assert_true(r != null and not r.is_win(), "%s: empty setup should fail" % id)
 		assert_eq(s.failing_bug(), r.bug, "%s highlighted bug:" % id)
+		if r.bug >= 0:
+			assert_eq(s.selected_bug, r.bug, "%s inspector follows failing bug:" % id)
 		assert_true(main.status_text().begins_with("FAIL"), "%s status: %s" % [id, main.status_text()])
 	_finish(main)
 

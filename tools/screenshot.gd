@@ -2,6 +2,8 @@ extends SceneTree
 ## Renders the real UI to PNG (needs a display; use xvfb-run on Linux).
 ##   godot --script res://tools/screenshot.gd -- <level_id> <out.png> [--solution] [--frame N|end]
 
+const SHOT_PROGRESS := "user://screenshot_progress.json"
+
 var _main: Node
 var _frames_waited: int = 0
 var _args: PackedStringArray
@@ -10,6 +12,8 @@ var _args: PackedStringArray
 func _initialize() -> void:
 	_args = OS.get_cmdline_user_args()
 	_main = load("res://main.tscn").instantiate()
+	_main.progress_path = SHOT_PROGRESS  # never touch the player's save
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SHOT_PROGRESS))
 	root.add_child(_main)
 
 
@@ -21,6 +25,7 @@ func _process(_delta: float) -> bool:
 		var img := root.get_viewport().get_texture().get_image()
 		var out := _args[1] if _args.size() > 1 else "user://shot.png"
 		img.save_png(out)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SHOT_PROGRESS))
 		print("saved %s" % out)
 		quit()
 	return false

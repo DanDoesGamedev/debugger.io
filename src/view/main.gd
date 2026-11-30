@@ -165,7 +165,13 @@ func _on_cell_pressed(cell: Vector2i, button: int) -> void:
 
 func _on_run_finished() -> void:
 	var r := session.revealed_result()
-	if r == null or not r.is_win():
+	if r == null:
+		return
+	if not r.is_win():
+		# Point the inspector at the bug that broke, so its code is on screen.
+		if r.bug >= 0:
+			session.selected_bug = r.bug
+		_refresh()
 		return
 	var id := String(session.level.id)
 	var used := session.placements.size()
@@ -216,7 +222,10 @@ func _status_line() -> String:
 	var bug_name := ""
 	if r.bug >= 0:
 		bug_name = "%s #%d " % [DefRegistry.active().bug(session.level.spawns[r.bug].bug_id).name, r.bug]
-	return "FAIL  %s%s at t %d" % [bug_name, String(r.reason).replace("_", " "), r.tick]
+	return "FAIL  %s%s at t %d" % [bug_name, _REASON_TEXT.get(String(r.reason), String(r.reason)), r.tick]
+
+
+const _REASON_TEXT := {"bug_on_hazard": "hit a hazard", "tick_limit": "ran out of time"}
 
 
 func _status_colour() -> Color:
@@ -237,9 +246,10 @@ func _code_listing() -> String:
 	var sp: SpawnDef = session.level.spawns[idx]
 	var bdef := DefRegistry.active().bug(sp.bug_id)
 	var rs := DefRegistry.active().ruleset(bdef.ruleset_id)
+	# Highlight the rule that produced the frame on screen (matches the trace line).
 	var next_rule := -1
-	if session.mode == PlaySession.Mode.PLAYBACK and session.cursor + 1 < session.frames.size():
-		next_rule = int(session.frames[session.cursor + 1]["bugs"][idx]["r"])
+	if session.mode == PlaySession.Mode.PLAYBACK and session.cursor > 0:
+		next_rule = int(session.frames[session.cursor]["bugs"][idx]["r"])
 	var lines: PackedStringArray = []
 	lines.append("[color=#%s]%s #%d[/color]  [color=#%s]%s[/color]" % [
 		tun.colour(bdef.palette_key).to_html(false), bdef.name, idx,
