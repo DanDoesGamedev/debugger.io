@@ -29,15 +29,14 @@ static func from_dict(d: Dictionary) -> RuleDef:
 	return r
 
 
+## Compact one-liner for the bug inspector, e.g. "ahead scent -> forward".
 func describe() -> String:
 	var s: String
 	match kind:
 		Vocab.When.ALWAYS:
-			s = "always"
-		Vocab.When.TILE:
-			s = "%s is %s" % [Vocab.SENSE_NAMES[at], value]
-		Vocab.When.SIGNAL:
-			s = "%s has %s" % [Vocab.SENSE_NAMES[at], value]
+			s = "else"
+		Vocab.When.TILE, Vocab.When.SIGNAL:
+			s = "%s %s" % [Vocab.SENSE_NAMES[at], value]
 		_:
-			s = "%s lacks %s" % [Vocab.SENSE_NAMES[at], value]
+			s = "%s !%s" % [Vocab.SENSE_NAMES[at], value]
 	return "%s -> %s" % [s, Vocab.ACTION_NAMES[action]]

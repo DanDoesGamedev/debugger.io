@@ -5,7 +5,19 @@ extends SceneTree
 const TEST_DIR := "res://tests"
 
 
-func _initialize() -> void:
+var _started: bool = false
+
+
+## Tests run on the first frame, not in _initialize: only then is root inside the tree,
+## so nodes added by view tests get _ready() called.
+func _process(_delta: float) -> bool:
+	if not _started:
+		_started = true
+		_run_all()
+	return false
+
+
+func _run_all() -> void:
 	var filter := ""
 	var args := OS.get_cmdline_user_args()
 	var fi := args.find("--filter")

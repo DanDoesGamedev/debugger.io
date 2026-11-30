@@ -13,20 +13,36 @@ hot_reload_poll_sec = 1.0
 cell_px = 56
 cell_gap_px = 2
 grid_margin_px = 24
-panel_width_px = 320
+panel_width_px = 300
 level_list_width_px = 220
 ui_separation_px = 8
 font_size = 15
 title_font_size = 22
-trace_rows_visible = 10
-bug_glyph_scale = 0.62
-condition_glyph_scale = 0.46
-goal_ring_scale = 0.7
+trace_rows_visible = 12
+speed_slider_width_px = 120
+bug_glyph_scale = 0.34
+condition_glyph_scale = 0.22
+goal_ring_scale = 0.32
 ring_width_px = 3.0
-highlight_ring_scale = 0.9
-signal_overlay_alpha = 0.28
+highlight_ring_scale = 0.47
+signal_overlay_alpha = 0.22
 hazard_stripe_count = 4
-path_dot_scale = 0.08
+path_dot_scale = 0.07
+path_width_px = 1.5
+fixed_notch_scale = 0.18
+button_min_height_px = 44
+focus_border_px = 2
+panel_border_px = 1
+panel_padding_px = 12
+corner_radius_px = 0
+hover_border_px = 2.0
+font_names = PackedStringArray("JetBrains Mono", "Cascadia Mono", "Consolas", "DejaVu Sans Mono", "Liberation Mono", "monospace")
+glyph_shapes = {
+"chevron": PackedVector2Array(1, 0, -0.8, -0.85, -0.25, 0, -0.8, 0.85),
+"dart": PackedVector2Array(1, 0, 0.1, -0.75, -0.9, -0.75, -0.9, 0.75, 0.1, 0.75),
+"diamond": PackedVector2Array(0, -1, 1, 0, 0, 1, -1, 0),
+"triangle": PackedVector2Array(1, 0, -0.75, -0.8, -0.75, 0.8)
+}
 palette = {
 "background": Color(0.07, 0.08, 0.1, 1),
 "panel": Color(0.11, 0.12, 0.15, 1),
@@ -51,7 +67,14 @@ palette = {
 "fixed_marker": Color(0.1, 0.1, 0.12, 1),
 "highlight_fail": Color(1, 0.2, 0.3, 1),
 "highlight_select": Color(0.4, 0.8, 1, 1),
-"path": Color(1, 1, 1, 0.5),
+"path": Color(1, 1, 1, 0.45),
+"hover": Color(0.4, 0.8, 1, 0.8),
+"button": Color(0.15, 0.17, 0.21, 1),
+"button_hover": Color(0.2, 0.23, 0.28, 1),
+"button_pressed": Color(0.26, 0.3, 0.37, 1),
+"border": Color(0.25, 0.28, 0.34, 1),
+"code_active": Color(0.4, 0.8, 1, 1),
+"code_line_no": Color(0.4, 0.43, 0.5, 1),
 "win": Color(0.3, 0.85, 0.55, 1),
 "fail": Color(1, 0.35, 0.4, 1),
 "missing": Color(1, 0, 1, 1)

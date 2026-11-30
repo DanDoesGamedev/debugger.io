@@ -25,6 +25,7 @@ const PATH := "res://tunables/tunables.tres"
 @export var font_size: int
 @export var title_font_size: int
 @export var trace_rows_visible: int
+@export var speed_slider_width_px: int
 
 @export_group("Glyphs")
 @export var bug_glyph_scale: float
@@ -35,6 +36,17 @@ const PATH := "res://tunables/tunables.tres"
 @export var signal_overlay_alpha: float
 @export var hazard_stripe_count: int
 @export var path_dot_scale: float
+@export var path_width_px: float
+@export var fixed_notch_scale: float
+
+@export var button_min_height_px: int
+@export var focus_border_px: int
+@export var panel_border_px: int
+@export var panel_padding_px: int
+@export var corner_radius_px: int
+@export var hover_border_px: float
+@export var font_names: PackedStringArray
+@export var glyph_shapes: Dictionary
 
 @export_group("Colours")
 @export var palette: Dictionary

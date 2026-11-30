@@ -1,0 +1,197 @@
+class_name BoardView
+extends Control
+## Draws one level from a PlaySession frame. Abstract geometry only, no textures.
+## Emits cell_pressed on click; never mutates the session itself.
+
+signal cell_pressed(cell: Vector2i, button: int)
+
+var session: PlaySession
+var tun: Tunables
+var show_signals: bool = true
+var hover_cell: Vector2i = Vector2i(-1, -1)
+var _signal_cache: Dictionary = {}
+
+
+func setup(s: PlaySession, t: Tunables) -> void:
+	session = s
+	tun = t
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	session.changed.connect(_on_session_changed)
+	_on_session_changed()
+
+
+func set_tunables(t: Tunables) -> void:
+	tun = t
+	_resize()
+	queue_redraw()
+
+
+func _on_session_changed() -> void:
+	_signal_cache = session.signal_map() if session.level != null else {}
+	_resize()
+	queue_redraw()
+
+
+func _resize() -> void:
+	if session == null or session.level == null:
+		return
+	custom_minimum_size = Vector2(_pitch() * session.level.width, _pitch() * session.level.height)
+
+
+func _pitch() -> float:
+	return float(tun.cell_px + tun.cell_gap_px)
+
+
+func cell_rect(c: Vector2i) -> Rect2:
+	return Rect2(Vector2(c) * _pitch(), Vector2(tun.cell_px, tun.cell_px))
+
+
+func cell_at(pos: Vector2) -> Vector2i:
+	var c := Vector2i(floori(pos.x / _pitch()), floori(pos.y / _pitch()))
+	if session.level == null or not session.level.grid().in_bounds(c):
+		return Vector2i(-1, -1)
+	return c
+
+
+func _gui_input(event: InputEvent) -> void:
+	if session == null or session.level == null:
+		return
+	if event is InputEventMouseMotion:
+		var c := cell_at(event.position)
+		if c != hover_cell:
+			hover_cell = c
+			queue_redraw()
+	elif event is InputEventMouseButton and event.pressed:
+		var c := cell_at(event.position)
+		if c.x >= 0:
+			cell_pressed.emit(c, event.button_index)
+			accept_event()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT:
+		hover_cell = Vector2i(-1, -1)
+		queue_redraw()
+
+
+func _draw() -> void:
+	if session == null or session.level == null:
+		return
+	var lvl := session.level
+	var grid := lvl.grid()
+	for y in lvl.height:
+		for x in lvl.width:
+			_draw_tile(Vector2i(x, y), grid.tile_at(Vector2i(x, y)))
+	if show_signals:
+		_draw_signals()
+	for c in session.all_conditions():
+		_draw_condition(c["id"], c["cell"], c["fixed"])
+	_draw_paths()
+	_draw_bugs()
+	if hover_cell.x >= 0 and session.mode == PlaySession.Mode.EDIT and lvl.placeable_set.has(hover_cell):
+		draw_rect(cell_rect(hover_cell), tun.colour("hover"), false, tun.hover_border_px)
+
+
+func _draw_tile(c: Vector2i, tile: StringName) -> void:
+	var r := cell_rect(c)
+	match tile:
+		Vocab.TILE_WALL:
+			draw_rect(r, tun.colour("wall"))
+		Vocab.TILE_HAZARD:
+			draw_rect(r, tun.colour("hazard"))
+			_draw_stripes(r)
+		Vocab.TILE_GOAL:
+			draw_rect(r, tun.colour("floor"))
+			draw_arc(r.get_center(), tun.cell_px * tun.goal_ring_scale, 0.0, TAU, tun.cell_px, tun.colour("goal"), tun.ring_width_px)
+		_:
+			var key := "placeable" if session.level.placeable_set.has(c) and session.mode == PlaySession.Mode.EDIT else "floor"
+			draw_rect(r, tun.colour(key))
+
+
+func _draw_stripes(r: Rect2) -> void:
+	var n := tun.hazard_stripe_count
+	var step := r.size.x / n
+	for i in n:
+		var a := r.position + Vector2(step * i, r.size.y)
+		var b := r.position + Vector2(step * (i + 1), 0.0)
+		draw_line(a, b, tun.colour("hazard_stripe"), tun.ring_width_px)
+
+
+func _draw_signals() -> void:
+	for cell in _signal_cache:
+		var sigs: Array = _signal_cache[cell]
+		var r := cell_rect(cell)
+		var band := r.size.y / sigs.size()
+		for i in sigs.size():
+			var col := tun.colour("signal_%s" % sigs[i])
+			col.a = tun.signal_overlay_alpha
+			draw_rect(Rect2(r.position + Vector2(0.0, band * i), Vector2(r.size.x, band)), col)
+
+
+func _draw_condition(id: StringName, cell: Vector2i, fixed: bool) -> void:
+	var def: ConditionDef = DefRegistry.active().condition(id)
+	var r := cell_rect(cell)
+	var center := r.get_center()
+	var rad := tun.cell_px * tun.condition_glyph_scale
+	var col := tun.colour(def.palette_key)
+	match def.glyph:
+		&"circle":
+			draw_circle(center, rad, col)
+		&"ring":
+			draw_arc(center, rad, 0.0, TAU, tun.cell_px, col, tun.ring_width_px)
+		&"square":
+			draw_rect(Rect2(center, Vector2.ZERO).grow(rad), col)
+		_:
+			draw_colored_polygon(_shape(def.glyph, center, rad, Dir.E), col)
+	if fixed:
+		# Fixed (level-authored) conditions get a corner notch: not removable.
+		var notch := tun.cell_px * tun.fixed_notch_scale
+		draw_rect(Rect2(r.position, Vector2(notch, notch)), tun.colour("text_dim"))
+
+
+func _draw_paths() -> void:
+	if session.mode != PlaySession.Mode.PLAYBACK:
+		return
+	var path := session.path_of(session.selected_bug)
+	var col := tun.colour("path")
+	for i in path.size():
+		var p := cell_rect(path[i]).get_center()
+		draw_circle(p, tun.cell_px * tun.path_dot_scale, col)
+		if i > 0:
+			draw_line(cell_rect(path[i - 1]).get_center(), p, col, tun.path_width_px)
+
+
+func _draw_bugs() -> void:
+	var frame := session.frame()
+	var failing := session.failing_bug()
+	for b in frame["bugs"]:
+		var idx := int(b["i"])
+		var status := StringName(b["s"])
+		if status == Vocab.STATUS_EXITED:
+			continue
+		var cell := JsonUtil.as_cell(b["c"])
+		var center := cell_rect(cell).get_center()
+		var def: BugDef = DefRegistry.active().bug(session.level.spawns[idx].bug_id)
+		var rad := tun.cell_px * tun.bug_glyph_scale
+		var col := tun.colour(def.palette_key)
+		if status == Vocab.STATUS_DEAD:
+			var d := Vector2(rad, rad)
+			draw_line(center - d, center + d, col, tun.ring_width_px)
+			draw_line(center + Vector2(-rad, rad), center + Vector2(rad, -rad), col, tun.ring_width_px)
+		else:
+			draw_colored_polygon(_shape(def.glyph, center, rad, Dir.from_name(b["f"])), col)
+		var ring := tun.cell_px * tun.highlight_ring_scale
+		if idx == failing:
+			draw_arc(center, ring, 0.0, TAU, tun.cell_px, tun.colour("highlight_fail"), tun.ring_width_px)
+		elif idx == session.selected_bug and frame["bugs"].size() > 1:
+			draw_arc(center, ring, 0.0, TAU, tun.cell_px, tun.colour("highlight_select"), tun.path_width_px)
+
+
+## Unit-space polygon from tunables, scaled and rotated so +x points along `facing`.
+func _shape(name: StringName, center: Vector2, rad: float, facing: int) -> PackedVector2Array:
+	var unit: PackedVector2Array = tun.glyph_shapes.get(String(name), PackedVector2Array())
+	var angle := Vector2(Dir.offset(facing)).angle()
+	var out := PackedVector2Array()
+	for p in unit:
+		out.append(center + (p * rad).rotated(angle))
+	return out
