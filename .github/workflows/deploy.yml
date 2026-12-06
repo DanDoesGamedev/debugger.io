@@ -1,0 +1,56 @@
+name: Check and deploy
+
+# PRs: check only. Pushes to main: check, then publish to
+# https://dandoesgamedev.github.io/<this-repo>/
+# The hub picks up ddgd.json on its next hourly sync (or run "Sync games" there by hand).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate ddgd.json
+        run: node scripts/validate-manifest.mjs
+      - name: Check web build exists
+        run: test -f web/index.html
+
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build site folder
+        # The Godot web export is committed in web/ (build with tools/build_web.sh).
+        # ddgd.json is copied alongside so the version badge can read it.
+        run: |
+          mkdir -p _site
+          rsync -a web/ _site/
+          cp ddgd.json _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

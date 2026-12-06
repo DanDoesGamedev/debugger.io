@@ -84,3 +84,13 @@ Run Godot from the repo root (or pass `--path`).
 - Errors are returned as `Array[String]`, never pushed silently. Tests assert on them.
 - New content type = schema + semantic check + factory + test, in that order.
 - Review diffs at the interface level unless an invariant is touched.
+
+## Hub (dandoesgamedev.github.io)
+- This repo is a hub game (`DanDoesGamedev/debugger.io`). `ddgd.json` is the hub card:
+  validate with `node scripts/validate-manifest.mjs`. `live` games need a `shots` block.
+- The deployed site is the committed `web/` export (Godot single-thread web build).
+  Rebuild with `tools/build_web.sh` after any change that should ship, then commit `web/`.
+  `deploy.yml` publishes `web/` as the site root.
+- Keep the **Quit** link (`href="/"`) and the version badge; `build_web.sh` injects both.
+- Test every visual or input change at 390×844 (touch) and 1440×900 before pushing.
+  Log desktop-only limits in `specs/decisions.md`.
