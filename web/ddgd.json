@@ -1,0 +1,43 @@
+{
+  "title": "Debugger",
+  "tag": "Logic puzzle · browser",
+  "detail": "Place conditions on a grid, run the bugs, find the failure, fix it. Ten deterministic levels, no luck.",
+  "status": "live",
+  "version": "0.9",
+  "order": 100,
+  "support": {
+    "mobile": {
+      "status": "no",
+      "note": "Layout needs a wide screen; clipped on phones."
+    },
+    "browser": {
+      "status": "yes",
+      "note": "Plays in your browser."
+    },
+    "download": {
+      "status": "no",
+      "note": "No download."
+    }
+  },
+  "shots": {
+    "steps": [
+      {
+        "wait": 4000
+      },
+      {
+        "press": "Period"
+      },
+      {
+        "wait": 300
+      }
+    ],
+    "count": 3,
+    "every": 300,
+    "between": [
+      {
+        "press": "Period"
+      }
+    ],
+    "clip": "canvas"
+  }
+}
