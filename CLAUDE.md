@@ -76,7 +76,7 @@ Run Godot from the repo root (or pass `--path`).
   test command + output tail, changed public signatures, 3–5 yes/no checks,
   new decisions. Then STOP and wait for approval.
 - Decisions go in `specs/decisions.md` (append-only). No status docs, no summaries,
-  no READMEs, no extra planning files.
+  no extra planning files. Exceptions (hub template, added 2026-12-06): `README.md` and `specs/design.md`.
 
 ## Conventions
 - Static typing everywhere (`var x: int`, typed arrays). `class_name` per file.
