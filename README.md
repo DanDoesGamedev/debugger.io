@@ -18,7 +18,7 @@ Inspired by *Human Resource Machine*, *7 Billion Humans* and Braitenberg vehicle
 
 | | |
 |---|---|
-| **Status** | Live (v0.9) |
+| **Status** | Live (v1.0) |
 | **Players** | Solo (desktop; layout clips on phones) |
 | **Stack** | Godot 4.6, GDScript, web export |
 

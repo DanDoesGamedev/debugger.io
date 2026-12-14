@@ -3,7 +3,7 @@
   "tag": "Logic puzzle · browser",
   "detail": "Place conditions on a grid, run the bugs, find the failure, fix it. Ten deterministic levels, no luck.",
   "status": "live",
-  "version": "0.9",
+  "version": "1.0",
   "order": 100,
   "support": {
     "mobile": {
