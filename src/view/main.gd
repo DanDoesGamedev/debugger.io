@@ -24,6 +24,10 @@ var _right: Control
 var _trace_panel: Control
 var _key_hints: Label
 var _remove_toggle: CheckBox
+var _log_toggle: CheckBox
+var _log: RichTextLabel
+var _log_panel: Control
+var _logged: Dictionary = {}  # bug idx -> true
 var _narrow: bool = false
 var _layout_ready: bool = false
 var _level_list: ItemList
@@ -93,6 +97,22 @@ func toggle_play() -> void:
 	_playing = not _playing
 	_accum = 0.0
 	_refresh()
+
+
+func set_bug_logged(idx: int, on: bool) -> void:
+	if on:
+		_logged[idx] = true
+	else:
+		_logged.erase(idx)
+	_refresh()
+
+
+func is_bug_logged(idx: int) -> bool:
+	return _logged.has(idx)
+
+
+func log_text() -> String:
+	return _log.get_parsed_text()
 
 
 func status_text() -> String:
@@ -234,6 +254,9 @@ func _refresh() -> void:
 	_status.add_theme_color_override("font_color", _status_colour())
 	_code.text = _code_listing()
 	_trace.text = _trace_listing()
+	_log_toggle.set_pressed_no_signal(_logged.has(session.selected_bug))
+	_log_panel.visible = not _logged.is_empty()
+	_log.text = _log_listing()
 
 
 func _status_line() -> String:
@@ -304,6 +327,32 @@ const _SHORT_ACTIONS: Array[String] = ["fwd", "left", "right", "back", "wait"]
 
 func _short_action(a: int) -> String:
 	return _SHORT_ACTIONS[a]
+
+
+## Full history up to the cursor for every logged bug: tick, rule that fired, where it ended.
+func _log_listing() -> String:
+	if _logged.is_empty():
+		return ""
+	if session.mode != PlaySession.Mode.PLAYBACK:
+		return "[color=#%s]log appears after Run[/color]" % tun.colour("text_dim").to_html(false)
+	var lines: PackedStringArray = []
+	var ids: Array = _logged.keys()
+	ids.sort()
+	for idx: int in ids:
+		var sp: SpawnDef = session.level.spawns[idx]
+		var rs := DefRegistry.active().ruleset(DefRegistry.active().bug(sp.bug_id).ruleset_id)
+		lines.append("[color=#%s]%s #%d[/color]" % [tun.colour("code_active").to_html(false), DefRegistry.active().bug(sp.bug_id).name, idx])
+		for i in range(1, session.cursor + 1):
+			var b: Dictionary = session.frames[i]["bugs"][idx]
+			var r := int(b["r"])
+			if r < 0:
+				continue
+			var c := JsonUtil.as_cell(b["c"])
+			var row := "t%02d  rule %d  %s  @%d,%d %s" % [int(session.frames[i]["t"]), r, rs.rules[r].describe(), c.x, c.y, b["f"]]
+			if StringName(b["s"]) != Vocab.STATUS_ALIVE:
+				row += "  (%s)" % b["s"]
+			lines.append(row.replace("[", "[lb]"))
+	return "\n".join(lines)
 
 
 func _trace_listing() -> String:
@@ -501,6 +550,11 @@ func _build_right() -> Control:
 	col.add_child(_dim_label("bug (click a bug to inspect)"))
 	_code = _rich()
 	col.add_child(_panel(_code))
+	_log_toggle = CheckBox.new()
+	_log_toggle.text = "log this bug"
+	_log_toggle.toggled.connect(func(on: bool) -> void:
+		set_bug_logged(session.selected_bug, on))
+	col.add_child(_log_toggle)
 	col.add_child(_dim_label("trace"))
 	_trace = _rich()
 	_trace.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -514,6 +568,14 @@ func _build_right() -> Control:
 	tp.clip_contents = true
 	_trace_panel = tp
 	col.add_child(tp)
+	_log = RichTextLabel.new()
+	_log.bbcode_enabled = true
+	_log.scroll_following = true
+	_log.selection_enabled = true
+	_log.custom_minimum_size.y = tun.trace_rows_visible * tun.font_size
+	_log_panel = _panel(_log)
+	_log_panel.visible = false
+	col.add_child(_log_panel)
 	return col
 
 

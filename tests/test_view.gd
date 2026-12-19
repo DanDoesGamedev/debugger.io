@@ -243,3 +243,22 @@ func test_preview_reports_senses_and_next_rule() -> void:
 	main.press_cell(s.level.spawns[0].cell, MOUSE_BUTTON_LEFT)
 	assert_eq(main.board.inspected_bug(), 0, "clicked bug stays inspected (touch)")
 	_finish(main)
+
+
+func test_bug_log_follows_cursor() -> void:
+	var main := _boot()
+	var s: PlaySession = main.session
+	main.set_bug_logged(0, true)
+	assert_true(main.is_bug_logged(0))
+	assert_true(main.log_text().contains("log appears"), "before Run there is nothing to log")
+	s.run()
+	s.seek(2)
+	main._refresh()
+	var rows: PackedStringArray = main.log_text().split("\n")
+	assert_eq(rows.size(), 1 + 2, "header + one row per tick up to the cursor")
+	s.back()
+	main._refresh()
+	assert_eq(main.log_text().split("\n").size(), 1 + 1, "stepping back shortens the log")
+	main.set_bug_logged(0, false)
+	assert_eq(main.log_text(), "", "log cleared when no bug is logged")
+	_finish(main)
