@@ -10,12 +10,19 @@ var tun: Tunables
 var show_signals: bool = true
 var hover_cell: Vector2i = Vector2i(-1, -1)
 var _signal_cache: Dictionary = {}
+var _press_timer: Timer
+var _press_cell: Vector2i = Vector2i(-1, -1)
+var _press_long: bool = false
 
 
 func setup(s: PlaySession, t: Tunables) -> void:
 	session = s
 	tun = t
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_press_timer = Timer.new()
+	_press_timer.one_shot = true
+	_press_timer.timeout.connect(_on_long_press)
+	add_child(_press_timer)
 	session.changed.connect(_on_session_changed)
 	_on_session_changed()
 
@@ -92,11 +99,36 @@ func _gui_input(event: InputEvent) -> void:
 		if c != hover_cell:
 			hover_cell = c
 			queue_redraw()
-	elif event is InputEventMouseButton and event.pressed:
-		var c := cell_at(event.position)
-		if c.x >= 0:
+	elif event is InputEventMouseButton:
+		_on_button(event)
+
+
+## Mouse: acts on press. Touch (emulated mouse): tap = left click, long press =
+## right click, because a finger has no right button.
+func _on_button(event: InputEventMouseButton) -> void:
+	var c := cell_at(event.position)
+	if event.device != InputEvent.DEVICE_ID_EMULATION:
+		if event.pressed and c.x >= 0:
 			cell_pressed.emit(c, event.button_index)
 			accept_event()
+		return
+	if event.pressed:
+		_press_cell = c
+		_press_long = false
+		_press_timer.start(tun.long_press_sec)
+	else:
+		_press_timer.stop()
+		if not _press_long and _press_cell.x >= 0 and _press_cell == c:
+			cell_pressed.emit(c, MOUSE_BUTTON_LEFT)
+		_press_cell = Vector2i(-1, -1)
+	accept_event()
+
+
+func _on_long_press() -> void:
+	if _press_cell.x < 0:
+		return
+	_press_long = true
+	cell_pressed.emit(_press_cell, MOUSE_BUTTON_RIGHT)
 
 
 func _draw() -> void:

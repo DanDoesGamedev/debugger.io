@@ -185,3 +185,44 @@ func test_board_scales_down_for_large_levels() -> void:
 	var c := Vector2i(1, 1)
 	assert_eq(b.cell_at(b.cell_rect(c).get_center()), c, "hit-testing matches drawing")
 	_finish(main)
+
+
+func test_layout_switches_at_breakpoint() -> void:
+	var main := _boot()
+	var w: float = main.tun.narrow_breakpoint_px
+	main.apply_layout(w - 1.0)
+	assert_true(main.is_narrow(), "below breakpoint is narrow")
+	assert_eq(main.board.get_parent(), main._center, "board lives in centre column")
+	assert_eq(main._center.get_parent(), main._narrow_col, "narrow: centre stacked on top")
+	assert_eq(main._left.get_parent(), main._tabs, "narrow: levels in a tab")
+	main.apply_layout(w)
+	assert_true(not main.is_narrow(), "at breakpoint is wide")
+	assert_eq(main._center.get_parent(), main._wide_row, "wide: three columns")
+	assert_eq(main._right.get_parent(), main._wide_row, "wide: panel in the row")
+	main.select_level(main.session.level.id)
+	assert_eq(main._level_list.get_selected_items().size(), 1, "level selection survives re-parenting")
+	_finish(main)
+
+
+func _touch(main: Node, cell: Vector2i, pressed: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.device = InputEvent.DEVICE_ID_EMULATION
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = pressed
+	e.position = main.board.cell_rect(cell).get_center()
+	main.board._gui_input(e)
+
+
+func test_touch_tap_places_and_long_press_removes() -> void:
+	var main := _boot()
+	var s: PlaySession = main.session
+	var cell: Vector2i = s.level.placeable_cells[0]
+	main._select_condition(s.level.palette.keys()[0])
+	_touch(main, cell, true)
+	_touch(main, cell, false)
+	assert_true(s.placement_at(cell) != null, "tap places")
+	_touch(main, cell, true)
+	main.board._on_long_press()
+	_touch(main, cell, false)
+	assert_true(s.placement_at(cell) == null, "long press removes, release does not re-place")
+	_finish(main)

@@ -29,6 +29,8 @@ const PATH := "res://tunables/tunables.tres"
 @export var title_font_size: int
 @export var trace_rows_visible: int
 @export var speed_slider_width_px: int
+@export var narrow_breakpoint_px: int
+@export var long_press_sec: float
 
 @export_group("Glyphs")
 @export var bug_glyph_scale: float

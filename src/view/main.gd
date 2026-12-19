@@ -13,6 +13,19 @@ var board: BoardView
 var load_errors: Array[String] = []
 
 var _root: Control
+var _margin: MarginContainer
+var _wide_row: HBoxContainer
+var _narrow_col: VBoxContainer
+var _tabs: TabContainer
+var _right_scroll: ScrollContainer
+var _left: Control
+var _center: Control
+var _right: Control
+var _trace_panel: Control
+var _key_hints: Label
+var _remove_toggle: CheckBox
+var _narrow: bool = false
+var _layout_ready: bool = false
 var _level_list: ItemList
 var _title: Label
 var _hint: Label
@@ -151,7 +164,7 @@ func _on_cell_pressed(cell: Vector2i, button: int) -> void:
 			board.queue_redraw()
 			_refresh()
 			return
-	if button == MOUSE_BUTTON_RIGHT:
+	if button == MOUSE_BUTTON_RIGHT or (button == MOUSE_BUTTON_LEFT and _remove_toggle.button_pressed):
 		_playing = false
 		session.remove(cell)
 		return
@@ -323,19 +336,68 @@ func _build_ui() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(bg)
 
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_margin = MarginContainer.new()
+	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_margin)
+
+	_wide_row = HBoxContainer.new()
+	_wide_row.add_theme_constant_override("separation", tun.grid_margin_px)
+	_narrow_col = VBoxContainer.new()
+	_narrow_col.add_theme_constant_override("separation", tun.ui_separation_px)
+	_tabs = TabContainer.new()
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_right_scroll = ScrollContainer.new()
+	_right_scroll.name = "Conditions"
+	_right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+
+	_left = _build_left()
+	_left.name = "Levels"
+	_center = _build_center()
+	_right = _build_right()
+	get_viewport().size_changed.connect(_on_viewport_resized)
+	apply_layout(get_viewport().get_visible_rect().size.x)
+
+
+func _on_viewport_resized() -> void:
+	apply_layout(get_viewport().get_visible_rect().size.x)
+
+
+func is_narrow() -> bool:
+	return _narrow
+
+
+## Same widgets, two arrangements: wide = three columns, narrow = board on top and
+## a tab strip below. Widgets are re-parented, never duplicated.
+func apply_layout(width: float) -> void:
+	var narrow := width < tun.narrow_breakpoint_px
+	if _layout_ready and narrow == _narrow:
+		return
+	_layout_ready = true
+	_narrow = narrow
+	for n: Node in [_left, _center, _right, _right_scroll, _tabs, _wide_row, _narrow_col]:
+		if n.get_parent() != null:
+			n.get_parent().remove_child(n)
+	var gap := tun.ui_separation_px if narrow else tun.grid_margin_px
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(side, tun.grid_margin_px)
-	_root.add_child(margin)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", tun.grid_margin_px)
-	margin.add_child(row)
-
-	row.add_child(_build_left())
-	row.add_child(_build_center())
-	row.add_child(_build_right())
+		_margin.add_theme_constant_override(side, gap)
+	_left.custom_minimum_size.x = 0 if narrow else tun.level_list_width_px
+	_right.custom_minimum_size.x = 0 if narrow else tun.panel_width_px
+	_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_SHRINK_END
+	_trace_panel.custom_minimum_size.y = tun.trace_rows_visible * tun.font_size if narrow else 0
+	_key_hints.visible = not narrow
+	_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if narrow:
+		_margin.add_child(_narrow_col)
+		_narrow_col.add_child(_center)
+		_narrow_col.add_child(_tabs)
+		_right_scroll.add_child(_right)
+		_tabs.add_child(_right_scroll)
+		_tabs.add_child(_left)
+	else:
+		_margin.add_child(_wide_row)
+		_wide_row.add_child(_left)
+		_wide_row.add_child(_center)
+		_wide_row.add_child(_right)
 
 
 func _build_left() -> Control:
@@ -352,7 +414,8 @@ func _build_left() -> Control:
 	_level_list.item_selected.connect(func(i: int) -> void: select_level(DefRegistry.active().level_ids[i]))
 	col.add_child(_level_list)
 	col.add_child(_dim_label("*  solved   ** optimal"))
-	col.add_child(_dim_label("space  run/pause\n. ,   step / back\nr      reset\ns      signals\n1..    pick condition\nR-click remove"))
+	_key_hints = _dim_label("space  run/pause\n. ,   step / back\nr      reset\ns      signals\n1..    pick condition\nR-click remove")
+	col.add_child(_key_hints)
 	return col
 
 
@@ -374,8 +437,9 @@ func _build_center() -> Control:
 	board.cell_pressed.connect(_on_cell_pressed)
 	col.add_child(board)
 
-	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", tun.ui_separation_px)
+	var bar := HFlowContainer.new()  # wraps on narrow screens
+	bar.add_theme_constant_override("h_separation", tun.ui_separation_px)
+	bar.add_theme_constant_override("v_separation", tun.ui_separation_px)
 	bar.add_child(_button("Reset", func() -> void:
 		_playing = false
 		session.reset()))
@@ -416,6 +480,9 @@ func _build_right() -> Control:
 	_palette_box = VBoxContainer.new()
 	_palette_box.add_theme_constant_override("separation", tun.ui_separation_px)
 	col.add_child(_palette_box)
+	_remove_toggle = CheckBox.new()
+	_remove_toggle.text = "remove mode (tap to remove)"
+	col.add_child(_remove_toggle)
 	_signals_toggle = CheckBox.new()
 	_signals_toggle.text = "show signals"
 	_signals_toggle.button_pressed = true
@@ -440,6 +507,7 @@ func _build_right() -> Control:
 	var tp := _panel(scroll)
 	tp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tp.clip_contents = true
+	_trace_panel = tp
 	col.add_child(tp)
 	return col
 
