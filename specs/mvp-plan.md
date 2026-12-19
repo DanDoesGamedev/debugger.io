@@ -27,7 +27,7 @@ A phase is closed only when its acceptance test passes inside `tools/test.sh`.
 2. `tick += 1`.
 3. Every *alive* bug senses the start-of-tick snapshot (`here/ahead/left/right`).
 4. `RuleEngine.first_match` → rule index → action → intent.
-5. Intents applied in spawn order. `forward` into a wall: the bug stays put (not sensed, not traced).
+5. Collisions resolve: a mover whose target is another alive bug's final cell, or who would swap places with another mover, stays put (blocked move, repeated to a fixpoint; goal/hazard cells exempt). Then intents apply in spawn order. `forward` into a wall: the bug stays put (not sensed, not traced).
 6. Entering `goal` → `exited`. Entering `hazard` → `dead`.
 7. Outcome: any dead → FAIL(`bug_on_hazard`, first dead bug). All exited → WIN.
    `tick >= tick_limit` → FAIL(`tick_limit`, first alive bug).
@@ -117,5 +117,5 @@ conditions. Teaching order: one new idea per level for 1–5, combinations 6–1
 ---
 
 ## Post-MVP (not in scope)
-Player-editable rule order, bug collision, RNG, level editor, daily puzzles,
+Player-editable rule order, a bug-sees-bug sense, RNG, level editor, daily puzzles,
 share codes, audio, animation.

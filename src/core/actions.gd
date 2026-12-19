@@ -23,8 +23,48 @@ static func intend(action: int, bug: BugState, frame: SenseFrame) -> Intent:
 	return it
 
 
+## Blocked-move collision (decisions.md 2026-12-19). Two alive bugs never end a tick in
+## one cell: a mover whose target is another bug's final cell, or who would swap places
+## with another mover, stays put (facing kept, bumped). Goal and hazard cells are exempt
+## (bugs leave the board there). Blocking only ever grows, so the loop terminates, and the
+## result does not depend on spawn order.
+static func resolve_collisions(intents: Array[Intent], state: SimState) -> void:
+	var changed := true
+	while changed:
+		# Judge every mover against the same snapshot, then block together, so the
+		# verdict is symmetric and independent of spawn order.
+		var blocked: Array[Intent] = []
+		for it in intents:
+			var bug: BugState = state.bugs[it.bug_idx]
+			if it.cell == bug.cell:
+				continue
+			var tile := state.grid.tile_at(it.cell)
+			if tile == Vocab.TILE_GOAL or tile == Vocab.TILE_HAZARD:
+				continue
+			if _contested(it, intents, state):
+				blocked.append(it)
+		for it in blocked:
+			it.cell = state.bugs[it.bug_idx].cell
+			it.bumped = true
+		changed = not blocked.is_empty()
+
+
+static func _contested(it: Intent, intents: Array[Intent], state: SimState) -> bool:
+	var mine: BugState = state.bugs[it.bug_idx]
+	for other in intents:
+		if other.bug_idx == it.bug_idx:
+			continue
+		var theirs: BugState = state.bugs[other.bug_idx]
+		if other.cell == it.cell:
+			return true
+		if other.cell == mine.cell and it.cell == theirs.cell:
+			return true
+	return false
+
+
 ## Applies intents in spawn order. Returns events: {type, bug, cell}.
 static func apply_all(intents: Array[Intent], state: SimState) -> Array[Dictionary]:
+	resolve_collisions(intents, state)
 	var events: Array[Dictionary] = []
 	for it in intents:
 		var bug: BugState = state.bugs[it.bug_idx]
