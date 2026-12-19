@@ -2,6 +2,7 @@
   "id": "l01",
   "title": "Hot foot",
   "hint": "Beetles walk until heat sends them back. At walls they turn left.",
+  "hints": ["The beetle walks straight into the red stripes. What could make it turn around before it gets there?", "Beetles reverse when they sense heat directly ahead. Heat spreads one cell from the heater.", "Place the heater so its heat reaches the hazard cell: one step beyond it, on the goal side."],
   "tiles": [
     "#########",
     "#.......#",

@@ -33,6 +33,8 @@ var _layout_ready: bool = false
 var _level_list: ItemList
 var _title: Label
 var _hint: Label
+var _hint_button: Button
+var _hints_shown: Dictionary = {}  # level id -> count revealed (memory only)
 var _tick_label: Label
 var _status: Label
 var _palette_box: VBoxContainer
@@ -79,9 +81,33 @@ func select_level(id: StringName) -> void:
 	if _level_list.get_selected_items() != PackedInt32Array([idx]):
 		_level_list.select(idx)
 	_title.text = "%s  %s" % [id, lvl.title]
-	_hint.text = "%s\nGoal: every bug into a green ring. Red stripes kill." % lvl.hint
+	_refresh_hint()
 	_build_palette()
 	_refresh()
+
+
+func reveal_hint() -> void:
+	var id := session.level.id
+	var n := int(_hints_shown.get(id, 0))
+	if n < session.level.hints.size():
+		_hints_shown[id] = n + 1
+	_refresh_hint()
+
+
+func hint_text() -> String:
+	return _hint.text
+
+
+func _refresh_hint() -> void:
+	var lvl := session.level
+	var shown := int(_hints_shown.get(lvl.id, 0))
+	var text := "%s\nGoal: every bug into a green ring. Red stripes kill." % lvl.hint
+	for i in shown:
+		text += "\nHint %d: %s" % [i + 1, lvl.hints[i]]
+	_hint.text = text
+	_hint_button.visible = not lvl.hints.is_empty()
+	_hint_button.disabled = shown >= lvl.hints.size()
+	_hint_button.text = "Hint %d/%d" % [shown, lvl.hints.size()]
 
 
 func press_cell(cell: Vector2i, button: int) -> void:
@@ -483,6 +509,9 @@ func _build_center() -> Control:
 	_hint = _dim_label("")
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_hint)
+	_hint_button = _button("Hint", reveal_hint)
+	_hint_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(_hint_button)
 
 	board = BoardView.new()
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL

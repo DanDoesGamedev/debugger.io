@@ -2,6 +2,7 @@
   "id": "l06",
   "title": "Lights on",
   "hint": "Moths wait in the dark. They only fly toward light.",
+  "hints": ["The moth waits in the dark and only moves toward light.", "It goes forward if light is ahead and turns toward light at its sides. A lamp lights its cell and its neighbours.", "Make a trail: one lamp along the corridor, and one at the bend to pull it toward the goal."],
   "tiles": [
     "#######",
     "#.....#",

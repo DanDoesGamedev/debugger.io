@@ -2,6 +2,7 @@
   "id": "l09",
   "title": "Night shift",
   "hint": "Two bugs, two problems. Each only reads its own signal.",
+  "hints": ["Two bugs, two separate problems: light for the moth, scent for the ant.", "The moth needs a trail of light along its corridor. Each lamp reaches one neighbour.", "The ant has to be pulled left at the opening: scent inside the shaft does that."],
   "tiles": [
     "##########",
     "#.....G###",

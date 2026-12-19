@@ -2,6 +2,7 @@
   "id": "l05",
   "title": "Common ground",
   "hint": "One signal, two readers. Heat turns an ant left but turns a beetle around.",
+  "hints": ["Both goals are above the corridor, and the left end leads to the hazard.", "Heat makes an ant veer left but makes a beetle turn around. Use that difference.", "Put the heater in the middle of the corridor, so each bug meets its heat first."],
   "tiles": [
     "###########",
     "###G#####G#",

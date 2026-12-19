@@ -2,6 +2,7 @@
   "id": "l02",
   "title": "Detour",
   "hint": "Ants walk until something blocks them. Then they turn right.",
+  "hints": ["The ant marches east into the hazard. Look at the opening in the floor along the way.", "Ants turn right when a wall is ahead. Which way is the opening from the ant's point of view?", "A pebble reads as a wall. Put it so the ant meets it just after the opening."],
   "tiles": [
     "#######",
     "#....~#",

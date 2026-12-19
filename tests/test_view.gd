@@ -262,3 +262,22 @@ func test_bug_log_follows_cursor() -> void:
 	main.set_bug_logged(0, false)
 	assert_eq(main.log_text(), "", "log cleared when no bug is logged")
 	_finish(main)
+
+
+func test_every_level_has_hints_and_button_reveals_in_order() -> void:
+	var main := _boot()
+	var reg := DefRegistry.active()
+	for id in reg.level_ids:
+		assert_true(reg.level(id).hints.size() > 0, "%s has hints" % id)
+	var s: PlaySession = main.session
+	var first := s.level.hints[0]
+	assert_true(not main.hint_text().contains(first), "hints hidden until asked")
+	main.reveal_hint()
+	assert_true(main.hint_text().contains(first), "first hint shown")
+	assert_true(not main.hint_text().contains(s.level.hints[1]), "second still hidden")
+	for i in s.level.hints.size() + 1:
+		main.reveal_hint()
+	assert_true(main.hint_text().contains(s.level.hints[s.level.hints.size() - 1]), "all shown, no overflow")
+	main.select_level(reg.level_ids[1])
+	assert_true(not main.hint_text().contains("Hint 1:"), "reveal count is per level")
+	_finish(main)

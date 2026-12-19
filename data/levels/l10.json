@@ -2,6 +2,7 @@
   "id": "l10",
   "title": "Full house",
   "hint": "Everything you've learned, at once.",
+  "hints": ["Three bugs, three goals. You have solved each pattern before.", "The top corridor is the moth's: lights lead it along. The bottom corridor is 'Common ground' again.", "One heater between the ant and the beetle serves both."],
   "tiles": [
     "###########",
     "#......G###",
