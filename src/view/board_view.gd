@@ -10,6 +10,7 @@ var tun: Tunables
 var show_signals: bool = true
 var hover_cell: Vector2i = Vector2i(-1, -1)
 var _signal_cache: Dictionary = {}
+var _preview_cache: Dictionary = {}
 var _press_timer: Timer
 var _press_cell: Vector2i = Vector2i(-1, -1)
 var _press_long: bool = false
@@ -35,6 +36,7 @@ func set_tunables(t: Tunables) -> void:
 
 func _on_session_changed() -> void:
 	_signal_cache = session.signal_map() if session.level != null else {}
+	_preview_cache.clear()
 	_resize()
 	queue_redraw()
 
@@ -98,6 +100,7 @@ func _gui_input(event: InputEvent) -> void:
 		var c := cell_at(event.position)
 		if c != hover_cell:
 			hover_cell = c
+			tooltip_text = _hover_text()
 			queue_redraw()
 	elif event is InputEventMouseButton:
 		_on_button(event)
@@ -145,6 +148,7 @@ func _draw() -> void:
 		_draw_condition(c["id"], c["cell"], c["fixed"])
 	_draw_paths()
 	_draw_bugs()
+	_draw_sensing()
 	if hover_cell.x >= 0 and session.mode == PlaySession.Mode.EDIT and lvl.placeable_set.has(hover_cell):
 		draw_rect(cell_rect(hover_cell), tun.colour("hover"), false, tun.hover_border_px)
 
@@ -242,6 +246,51 @@ func _draw_bugs() -> void:
 			draw_arc(center, ring, 0.0, TAU, tun.arc_points, tun.colour("highlight_fail"), tun.ring_width_px)
 		elif idx == session.selected_bug and frame["bugs"].size() > 1:
 			draw_arc(center, ring, 0.0, TAU, tun.arc_points, tun.colour("highlight_select"), tun.path_width_px)
+
+
+func _bug_at(cell: Vector2i) -> int:
+	for b in session.frame()["bugs"]:
+		if StringName(b["s"]) != Vocab.STATUS_EXITED and JsonUtil.as_cell(b["c"]) == cell:
+			return int(b["i"])
+	return -1
+
+
+## The bug whose sensing is shown: the one under the cursor, else the pinned selection.
+func inspected_bug() -> int:
+	if session == null or session.level == null:
+		return -1
+	var hovered := _bug_at(hover_cell)
+	if hovered >= 0:
+		return hovered
+	return session.selected_bug if session.pinned else -1
+
+
+func _preview(idx: int) -> Dictionary:
+	if not _preview_cache.has(idx):
+		_preview_cache[idx] = session.preview(idx)
+	return _preview_cache[idx]
+
+
+func _hover_text() -> String:
+	var idx := _bug_at(hover_cell)
+	return String(_preview(idx).get("text", "")) if idx >= 0 else ""
+
+
+## Outlines the four cells the bug reads this tick and names them.
+func _draw_sensing() -> void:
+	var idx := inspected_bug()
+	if idx < 0:
+		return
+	var p := _preview(idx)
+	if p.is_empty():
+		return
+	var font := get_theme_default_font()
+	var cells: Array = p["cells"]
+	for i in cells.size():
+		var r := cell_rect(cells[i])
+		draw_rect(r, tun.colour("highlight_select"), false, tun.path_width_px)
+		draw_string(font, r.position + Vector2(tun.panel_border_px, font.get_ascent(tun.font_size)), String(Vocab.SENSE_NAMES[i]),
+			HORIZONTAL_ALIGNMENT_LEFT, r.size.x, tun.font_size, tun.colour("text_dim"))
 
 
 ## Unit-space polygon from tunables, scaled and rotated so +x points along `facing`.

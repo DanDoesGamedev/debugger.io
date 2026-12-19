@@ -161,6 +161,7 @@ func _on_cell_pressed(cell: Vector2i, button: int) -> void:
 	for b in frame["bugs"]:
 		if JsonUtil.as_cell(b["c"]) == cell and StringName(b["s"]) != Vocab.STATUS_EXITED and button == MOUSE_BUTTON_LEFT:
 			session.selected_bug = int(b["i"])
+			session.pinned = true
 			board.queue_redraw()
 			_refresh()
 			return
@@ -291,6 +292,10 @@ func _code_listing() -> String:
 			lines.append("[color=#%s][b]%s[/b][/color]" % [tun.colour("code_active").to_html(false), line])
 		else:
 			lines.append("[color=#%s]%s[/color]" % [tun.colour("code_line_no").to_html(false), line])
+	var pv := session.preview(idx)
+	if not pv.is_empty():
+		lines.append("")
+		lines.append("[color=#%s]%s[/color]" % [tun.colour("text_dim").to_html(false), String(pv["text"]).replace("[", "[lb]")])
 	return "\n".join(lines)
 
 

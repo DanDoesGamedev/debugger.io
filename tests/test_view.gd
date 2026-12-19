@@ -226,3 +226,20 @@ func test_touch_tap_places_and_long_press_removes() -> void:
 	_touch(main, cell, false)
 	assert_true(s.placement_at(cell) == null, "long press removes, release does not re-place")
 	_finish(main)
+
+
+func test_preview_reports_senses_and_next_rule() -> void:
+	var main := _boot()
+	var s: PlaySession = main.session
+	var p := s.preview(0)
+	assert_true(not p.is_empty(), "alive bug has a preview")
+	assert_eq((p["cells"] as Array).size(), Vocab.Sense.COUNT)
+	assert_true(int(p["rule"]) >= 0, "a rule always matches")
+	assert_true(String(p["text"]).contains("next: rule"), "text names the next rule")
+	main.board.hover_cell = s.level.spawns[0].cell
+	assert_eq(main.board.inspected_bug(), 0, "hovering a bug inspects it")
+	main.board.hover_cell = Vector2i(-1, -1)
+	assert_eq(main.board.inspected_bug(), -1, "nothing inspected until a bug is clicked")
+	main.press_cell(s.level.spawns[0].cell, MOUSE_BUTTON_LEFT)
+	assert_eq(main.board.inspected_bug(), 0, "clicked bug stays inspected (touch)")
+	_finish(main)
