@@ -89,13 +89,21 @@ func _on_release(event: InputEventMouseButton) -> void:
 ## Lets go of whatever widget took the press (a Button must not fire after a drag):
 ## a release far outside the window is delivered to it, and it treats that as a cancel.
 func _cancel_press() -> void:
+	var away := -get_viewport().get_visible_rect().size
+	# Motion first: a Button only learns the finger left it from a motion event.
+	var m := InputEventMouseMotion.new()
+	m.device = InputEvent.DEVICE_ID_EMULATION
+	m.button_mask = MOUSE_BUTTON_MASK_LEFT
+	m.position = away
+	m.global_position = away
 	var e := InputEventMouseButton.new()
 	e.button_index = MOUSE_BUTTON_LEFT
 	e.pressed = false
 	e.device = InputEvent.DEVICE_ID_EMULATION
-	e.position = -get_viewport().get_visible_rect().size
-	e.global_position = e.position
+	e.position = away
+	e.global_position = away
 	_synthetic = true
+	get_viewport().push_input(m)
 	get_viewport().push_input(e)
 	_synthetic = false
 

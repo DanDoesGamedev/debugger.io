@@ -14,10 +14,19 @@ var load_errors: Array[String] = []
 
 var _root: Control
 var _margin: MarginContainer
+enum Mode { WIDE, NARROW, COMPACT }
+
 var _wide_row: HBoxContainer
 var _narrow_col: VBoxContainer
+var _compact_right: VBoxContainer
 var _tabs: TabContainer
-var _right_scroll: ScrollContainer
+var _scroll_place: ScrollContainer
+var _scroll_bug: ScrollContainer
+var _sec_place: Control
+var _sec_bug: Control
+var _sec_trace: Control
+var _sec_info: Control
+var _bar: Control
 var _left: Control
 var _center: Control
 var _right: Control
@@ -28,7 +37,7 @@ var _log_toggle: CheckBox
 var _log: RichTextLabel
 var _log_panel: Control
 var _logged: Dictionary = {}  # bug idx -> true
-var _narrow: bool = false
+var _mode: int = Mode.WIDE
 var _scroller: TouchScroller
 var _trace_scroll: ScrollContainer
 var _layout_ready: bool = false
@@ -426,11 +435,15 @@ func _build_ui() -> void:
 	_wide_row.add_theme_constant_override("separation", tun.grid_margin_px)
 	_narrow_col = VBoxContainer.new()
 	_narrow_col.add_theme_constant_override("separation", tun.ui_separation_px)
+	_compact_right = VBoxContainer.new()
+	_compact_right.add_theme_constant_override("separation", tun.ui_separation_px)
 	_tabs = TabContainer.new()
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_right_scroll = ScrollContainer.new()
-	_right_scroll.name = "Conditions"
-	_right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll_place = _tab_scroll("Place")
+	_scroll_bug = _tab_scroll("Bug")
+	_sec_info = VBoxContainer.new()
+	_sec_info.name = "Info"
+	_sec_info.add_theme_constant_override("separation", tun.ui_separation_px)
 
 	_scroller = TouchScroller.new()
 	_scroller.tun = tun
@@ -439,54 +452,141 @@ func _build_ui() -> void:
 	_left.name = "Levels"
 	_center = _build_center()
 	_right = _build_right()
-	for c: Control in [_right_scroll, _trace_scroll, _log, _level_list]:
+	for c: Control in [_scroll_place, _scroll_bug, _trace_scroll, _log, _level_list]:
 		_scroller.register(c)
 	get_viewport().size_changed.connect(_on_viewport_resized)
-	apply_layout(get_viewport().get_visible_rect().size.x)
+	apply_layout(get_viewport().get_visible_rect().size)
+
+
+func _tab_scroll(tab_name: String) -> ScrollContainer:
+	var sc := ScrollContainer.new()
+	sc.name = tab_name
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	return sc
 
 
 func _on_viewport_resized() -> void:
-	apply_layout(get_viewport().get_visible_rect().size.x)
+	apply_layout(get_viewport().get_visible_rect().size)
 
 
 func is_narrow() -> bool:
-	return _narrow
+	return _mode != Mode.WIDE
 
 
-## Same widgets, two arrangements: wide = three columns, narrow = board on top and
-## a tab strip below. Widgets are re-parented, never duplicated.
-func apply_layout(width: float) -> void:
-	var narrow := width < tun.narrow_breakpoint_px
-	if _layout_ready and narrow == _narrow:
+func layout_mode() -> int:
+	return _mode
+
+
+func _mode_for(size: Vector2) -> int:
+	if size.x < tun.narrow_breakpoint_px:
+		return Mode.NARROW
+	if size.y < tun.short_breakpoint_px:
+		return Mode.COMPACT
+	return Mode.WIDE
+
+
+## Same widgets, three arrangements (never duplicated, only re-parented):
+## WIDE = three columns; NARROW (portrait phone) = board on top, status, tab strip below;
+## COMPACT (landscape phone) = board + transport left, status + tab strip right.
+func apply_layout(size: Vector2) -> void:
+	var mode := _mode_for(size)
+	if _layout_ready and mode == _mode:
 		return
 	_layout_ready = true
-	_narrow = narrow
-	for n: Node in [_left, _center, _right, _right_scroll, _tabs, _wide_row, _narrow_col]:
+	_mode = mode
+	var wide := mode == Mode.WIDE
+	for n: Node in [_left, _center, _right, _sec_place, _sec_bug, _sec_trace, _sec_info, _status,
+			_hint, _hint_button, _scroll_place, _scroll_bug, _tabs, _wide_row, _narrow_col, _compact_right]:
 		if n.get_parent() != null:
 			n.get_parent().remove_child(n)
-	var gap := tun.ui_separation_px if narrow else tun.grid_margin_px
+	var gap := tun.grid_margin_px if wide else tun.ui_separation_px
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		_margin.add_theme_constant_override(side, gap)
-	_left.custom_minimum_size.x = 0 if narrow else tun.level_list_width_px
-	_right.custom_minimum_size.x = 0 if narrow else tun.panel_width_px
-	_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_SHRINK_END
-	_trace_panel.custom_minimum_size.y = tun.trace_rows_visible * tun.font_size if narrow else 0
-	_key_hints.visible = not narrow
+	_left.custom_minimum_size.x = tun.level_list_width_px if wide else 0
+	_right.custom_minimum_size.x = tun.panel_width_px if wide else 0
+	_right.size_flags_horizontal = Control.SIZE_SHRINK_END if wide else Control.SIZE_EXPAND_FILL
+	_compact_right.custom_minimum_size.x = tun.panel_width_px
+	_trace_panel.custom_minimum_size.y = 0 if wide else tun.trace_rows_visible * tun.font_size
+	_key_hints.visible = wide
 	for r: RichTextLabel in [_code, _trace, _log]:
-		r.selection_enabled = not narrow  # a drag must scroll, not select
+		r.selection_enabled = wide  # on touch layouts a drag must scroll, not select
+	_apply_touch_targets(not wide)
+	board.touch_mode = not wide
+	board.set_tunables(tun)  # re-runs sizing for the new mode
 	_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	if narrow:
-		_margin.add_child(_narrow_col)
-		_narrow_col.add_child(_center)
-		_narrow_col.add_child(_tabs)
-		_right_scroll.add_child(_right)
-		_tabs.add_child(_right_scroll)
-		_tabs.add_child(_left)
-	else:
+	_center.size_flags_stretch_ratio = tun.touch_board_stretch if mode == Mode.NARROW else 1.0
+	_status.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_place_hint(mode)
+	if wide:
+		_right.add_child(_sec_place)
+		_right.add_child(_status)
+		_right.add_child(_sec_bug)
+		_right.add_child(_sec_trace)
 		_margin.add_child(_wide_row)
 		_wide_row.add_child(_left)
 		_wide_row.add_child(_center)
 		_wide_row.add_child(_right)
+		return
+	_scroll_place.add_child(_sec_place)
+	_scroll_bug.add_child(_sec_bug)
+	_tabs.add_child(_scroll_place)
+	_tabs.add_child(_scroll_bug)
+	_tabs.add_child(_sec_trace)
+	_tabs.add_child(_left)
+	if mode == Mode.NARROW:
+		_margin.add_child(_narrow_col)
+		_narrow_col.add_child(_center)
+		_narrow_col.add_child(_status)
+		_narrow_col.add_child(_tabs)
+	else:
+		_tabs.add_child(_sec_info)
+		_tabs.move_child(_sec_info, 0)
+		_margin.add_child(_wide_row)
+		_wide_row.add_child(_center)
+		_wide_row.add_child(_compact_right)
+		_compact_right.add_child(_status)
+		_compact_right.add_child(_tabs)
+	_tabs.current_tab = 0
+
+
+## Finger-sized rows on touch layouts: toggles, level rows and tab headers reach
+## button_min_height_px; the mouse layout keeps its compact look.
+func _apply_touch_targets(touch: bool) -> void:
+	var h := tun.button_min_height_px if touch else 0
+	for c: CheckBox in [_remove_toggle, _signals_toggle, _log_toggle]:
+		c.custom_minimum_size.y = h
+	if touch:
+		_level_list.add_theme_constant_override("v_separation", tun.button_min_height_px - tun.font_size)
+	else:
+		_level_list.remove_theme_constant_override("v_separation")
+	for state in ["tab_selected", "tab_unselected", "tab_hovered", "tab_disabled"]:
+		if touch:
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = tun.colour("button") if state != "tab_selected" else tun.colour("button_pressed")
+			sb.set_content_margin_all(tun.ui_separation_px)
+			sb.content_margin_top = tun.ui_separation_px + tun.touch_tab_pad_px
+			sb.content_margin_bottom = tun.ui_separation_px + tun.touch_tab_pad_px
+			_tabs.add_theme_stylebox_override(state, sb)
+		else:
+			_tabs.remove_theme_stylebox_override(state)
+
+
+## The hint text and button sit under the title (wide), in the transport bar (narrow)
+## or in their own Info tab (compact, where height is scarce).
+func _place_hint(mode: int) -> void:
+	match mode:
+		Mode.WIDE:
+			_center.add_child(_hint)
+			_center.move_child(_hint, 1)
+			_center.add_child(_hint_button)
+			_center.move_child(_hint_button, _hint.get_index() + 1)
+		Mode.NARROW:
+			_center.add_child(_hint)
+			_center.move_child(_hint, 1)
+			_bar.add_child(_hint_button)
+		Mode.COMPACT:
+			_sec_info.add_child(_hint)
+			_sec_info.add_child(_hint_button)
 
 
 func _build_left() -> Control:
@@ -530,6 +630,7 @@ func _build_center() -> Control:
 	col.add_child(board)
 
 	var bar := HFlowContainer.new()  # wraps on narrow screens
+	_bar = bar
 	bar.add_theme_constant_override("h_separation", tun.ui_separation_px)
 	bar.add_theme_constant_override("v_separation", tun.ui_separation_px)
 	bar.add_child(_button("Reset", func() -> void:
@@ -568,32 +669,47 @@ func _build_right() -> Control:
 	col.size_flags_horizontal = Control.SIZE_SHRINK_END
 	col.clip_contents = true
 	col.add_theme_constant_override("separation", tun.ui_separation_px)
-	col.add_child(_dim_label("conditions"))
+
+	_sec_place = _section("Place")
+	_sec_place.add_child(_dim_label("conditions"))
 	_palette_box = VBoxContainer.new()
 	_palette_box.add_theme_constant_override("separation", tun.ui_separation_px)
-	col.add_child(_palette_box)
+	_sec_place.add_child(_palette_box)
 	_remove_toggle = CheckBox.new()
 	_remove_toggle.text = "remove mode (tap to remove)"
-	col.add_child(_remove_toggle)
+	_sec_place.add_child(_remove_toggle)
 	_signals_toggle = CheckBox.new()
 	_signals_toggle.text = "show signals"
 	_signals_toggle.button_pressed = true
 	_signals_toggle.toggled.connect(func(on: bool) -> void:
 		board.show_signals = on
 		board.queue_redraw())
-	col.add_child(_signals_toggle)
+	_sec_place.add_child(_signals_toggle)
+
 	_status = Label.new()
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(_status)
-	col.add_child(_dim_label("bug (click a bug to inspect)"))
+
+	_sec_bug = _section("Bug")
+	_sec_bug.add_child(_dim_label("bug (tap a bug to inspect)"))
 	_code = _rich()
-	col.add_child(_panel(_code))
+	_sec_bug.add_child(_panel(_code))
 	_log_toggle = CheckBox.new()
 	_log_toggle.text = "log this bug"
 	_log_toggle.toggled.connect(func(on: bool) -> void:
 		set_bug_logged(session.selected_bug, on))
-	col.add_child(_log_toggle)
-	col.add_child(_dim_label("trace"))
+	_sec_bug.add_child(_log_toggle)
+	_log = RichTextLabel.new()
+	_log.bbcode_enabled = true
+	_log.scroll_following = true
+	_log.selection_enabled = true
+	_log.custom_minimum_size.y = tun.trace_rows_visible * tun.font_size
+	_log_panel = _panel(_log)
+	_log_panel.visible = false
+	_sec_bug.add_child(_log_panel)
+
+	_sec_trace = _section("Trace")
+	_sec_trace.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_sec_trace.add_child(_dim_label("trace"))
 	_trace = _rich()
 	_trace.autowrap_mode = TextServer.AUTOWRAP_OFF
 	var scroll := ScrollContainer.new()
@@ -606,16 +722,16 @@ func _build_right() -> Control:
 	tp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tp.clip_contents = true
 	_trace_panel = tp
-	col.add_child(tp)
-	_log = RichTextLabel.new()
-	_log.bbcode_enabled = true
-	_log.scroll_following = true
-	_log.selection_enabled = true
-	_log.custom_minimum_size.y = tun.trace_rows_visible * tun.font_size
-	_log_panel = _panel(_log)
-	_log_panel.visible = false
-	col.add_child(_log_panel)
+	_sec_trace.add_child(tp)
 	return col
+
+
+func _section(tab_name: String) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.name = tab_name
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", tun.ui_separation_px)
+	return v
 
 
 func _build_palette() -> void:

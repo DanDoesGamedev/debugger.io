@@ -14,6 +14,14 @@ var _preview_cache: Dictionary = {}
 var _press_timer: Timer
 var _press_cell: Vector2i = Vector2i(-1, -1)
 var _press_long: bool = false
+var _press_pos: Vector2 = Vector2.ZERO
+var _panning: bool = false
+var _pan_level: StringName = &""
+
+## Touch layouts: cells never shrink below touch_cell_min_px; a level that no longer
+## fits is panned by dragging instead of squeezed. pan is the board's offset (<= 0).
+var touch_mode: bool = false
+var pan: Vector2 = Vector2.ZERO
 
 
 func setup(s: PlaySession, t: Tunables) -> void:
@@ -36,6 +44,9 @@ func set_tunables(t: Tunables) -> void:
 
 func _on_session_changed() -> void:
 	_signal_cache = session.signal_map() if session.level != null else {}
+	if session.level != null and session.level.id != _pan_level:
+		_pan_level = session.level.id
+		pan = Vector2.ZERO
 	_preview_cache.clear()
 	_resize()
 	queue_redraw()
@@ -47,7 +58,7 @@ func _resize() -> void:
 	if session == null or session.level == null:
 		return
 	var min_pitch := float(tun.cell_min_px + tun.cell_gap_px)
-	custom_minimum_size = Vector2(min_pitch * session.level.width, min_pitch * session.level.height)
+	custom_minimum_size = Vector2.ZERO if touch_mode else Vector2(min_pitch * session.level.width, min_pitch * session.level.height)
 	queue_redraw()
 
 
@@ -64,7 +75,8 @@ func _pitch() -> float:
 	if session == null or session.level == null or size.x <= 0.0 or size.y <= 0.0:
 		return full
 	var fit := minf(size.x / session.level.width, size.y / session.level.height)
-	return maxf(minf(full, floorf(fit)), float(tun.cell_min_px + tun.cell_gap_px))
+	var floor_px := tun.touch_cell_min_px if touch_mode else tun.cell_min_px
+	return maxf(minf(full, floorf(fit)), float(floor_px + tun.cell_gap_px))
 
 
 ## Drawn cell edge (pitch minus gap). All glyph sizes scale from this.
@@ -76,7 +88,20 @@ func _origin() -> Vector2:
 	if session == null or session.level == null:
 		return Vector2.ZERO
 	var used := Vector2(session.level.width, session.level.height) * _pitch()
-	return (Rect2(Vector2.ZERO, size).get_center() - Rect2(Vector2.ZERO, used).get_center()).floor().max(Vector2.ZERO)
+	var centred := Rect2(Vector2.ZERO, size - used).get_center()
+	var o := Vector2.ZERO
+	for axis in [0, 1]:
+		# fits: centred; overflows: the (clamped) pan offset
+		o[axis] = floorf(centred[axis]) if centred[axis] >= 0.0 else clampf(pan[axis], size[axis] - used[axis], 0.0)
+	return o
+
+
+## Largest pan magnitude per axis, zero when the board fits.
+func pan_range() -> Vector2:
+	if session == null or session.level == null:
+		return Vector2.ZERO
+	var used := Vector2(session.level.width, session.level.height) * _pitch()
+	return (used - size).max(Vector2.ZERO)
 
 
 func cell_rect(c: Vector2i) -> Rect2:
@@ -96,7 +121,9 @@ func cell_at(pos: Vector2) -> Vector2i:
 func _gui_input(event: InputEvent) -> void:
 	if session == null or session.level == null:
 		return
-	if event is InputEventMouseMotion:
+	if event is InputEventMouseMotion and _touch_drag(event):
+		accept_event()
+	elif event is InputEventMouseMotion:
 		var c := cell_at(event.position)
 		if c != hover_cell:
 			hover_cell = c
@@ -118,13 +145,33 @@ func _on_button(event: InputEventMouseButton) -> void:
 	if event.pressed:
 		_press_cell = c
 		_press_long = false
+		_press_pos = event.position
+		_panning = false
 		_press_timer.start(tun.long_press_sec)
 	else:
 		_press_timer.stop()
-		if not _press_long and _press_cell.x >= 0 and _press_cell == c:
+		if not _press_long and not _panning and _press_cell.x >= 0 and _press_cell == c:
 			cell_pressed.emit(c, MOUSE_BUTTON_LEFT)
 		_press_cell = Vector2i(-1, -1)
+		_panning = false
 	accept_event()
+
+
+## Emulated-touch drag past the deadzone pans an overflowing board; it is no tap and
+## no long press. Returns true when the motion was consumed.
+func _touch_drag(event: InputEventMouseMotion) -> bool:
+	if event.device != InputEvent.DEVICE_ID_EMULATION or _press_cell.x < 0 or not touch_mode:
+		return false
+	if not _panning:
+		if (event.position - _press_pos).length() < tun.touch_drag_deadzone_px:
+			return true  # still a candidate tap
+		_panning = true
+		_press_timer.stop()
+	var rng := pan_range()
+	var o := _origin() + event.relative
+	pan = Vector2(clampf(o.x, -rng.x, 0.0), clampf(o.y, -rng.y, 0.0))
+	queue_redraw()
+	return true
 
 
 func _on_long_press() -> void:
