@@ -49,6 +49,7 @@ func test_scene_builds_and_selects_first_level() -> void:
 	var main := _boot()
 	var reg := DefRegistry.active()
 	assert_eq(main.session.level.id, reg.level_ids[0])
+	main.apply_layout(Vector2(main.tun.narrow_breakpoint_px, main.tun.short_breakpoint_px))
 	assert_true(main.board.custom_minimum_size.x > 0.0, "board sized")
 	assert_true(main.status_text().begins_with("EDIT"), "starts in edit mode: %s" % main.status_text())
 	_finish(main)
@@ -187,18 +188,33 @@ func test_board_scales_down_for_large_levels() -> void:
 	_finish(main)
 
 
-func test_layout_switches_at_breakpoint() -> void:
+func test_layout_modes() -> void:
 	var main := _boot()
-	var w: float = main.tun.narrow_breakpoint_px
-	main.apply_layout(w - 1.0)
-	assert_true(main.is_narrow(), "below breakpoint is narrow")
+	var narrow_w: float = main.tun.narrow_breakpoint_px
+	var short_h: float = main.tun.short_breakpoint_px
+	main.apply_layout(Vector2(narrow_w - 1.0, 4.0 * short_h))
+	assert_eq(main.layout_mode(), main.Mode.NARROW, "portrait phone is narrow")
 	assert_eq(main.board.get_parent(), main._center, "board lives in centre column")
 	assert_eq(main._center.get_parent(), main._narrow_col, "narrow: centre stacked on top")
+	assert_eq(main._status.get_parent(), main._narrow_col, "narrow: status sits above the tabs")
 	assert_eq(main._left.get_parent(), main._tabs, "narrow: levels in a tab")
-	main.apply_layout(w)
-	assert_true(not main.is_narrow(), "at breakpoint is wide")
+	assert_eq(main._tabs.get_tab_count(), 4, "narrow: Place/Bug/Trace/Levels")
+	assert_eq(main._hint_button.get_parent(), main._bar, "narrow: hint button in the transport bar")
+	assert_true(main.board.touch_mode, "narrow: board in touch mode")
+	main.apply_layout(Vector2(narrow_w + 4.0 * short_h, short_h - 1.0))
+	assert_eq(main.layout_mode(), main.Mode.COMPACT, "landscape phone is compact")
+	assert_eq(main._status.get_parent(), main._compact_right, "compact: status on the right")
+	assert_eq(main._tabs.get_tab_count(), 5, "compact: Info tab added")
+	assert_eq(main._hint_button.get_parent(), main._sec_info, "compact: hint lives in Info")
+	assert_true(main.board.touch_mode, "compact: board in touch mode")
+	main.apply_layout(Vector2(narrow_w, short_h))
+	assert_eq(main.layout_mode(), main.Mode.WIDE, "at both breakpoints is wide")
+	assert_true(not main.is_narrow(), "wide is not narrow")
 	assert_eq(main._center.get_parent(), main._wide_row, "wide: three columns")
 	assert_eq(main._right.get_parent(), main._wide_row, "wide: panel in the row")
+	assert_eq(main._status.get_parent(), main._right, "wide: status in the panel")
+	assert_eq(main._hint_button.get_parent(), main._center, "wide: hint under the title")
+	assert_true(not main.board.touch_mode, "wide: mouse board")
 	main.select_level(main.session.level.id)
 	assert_eq(main._level_list.get_selected_items().size(), 1, "level selection survives re-parenting")
 	_finish(main)
@@ -280,4 +296,178 @@ func test_every_level_has_hints_and_button_reveals_in_order() -> void:
 	assert_true(main.hint_text().contains(s.level.hints[s.level.hints.size() - 1]), "all shown, no overflow")
 	main.select_level(reg.level_ids[1])
 	assert_true(not main.hint_text().contains("Hint 1:"), "reveal count is per level")
+	_finish(main)
+
+
+# ---- touch scrolling ------------------------------------------------------------------
+
+func _mouse(main: Node, pos: Vector2, pressed: bool) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.device = InputEvent.DEVICE_ID_EMULATION
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = pressed
+	e.position = pos
+	return e
+
+
+func _motion(pos: Vector2, rel: Vector2) -> InputEventMouseMotion:
+	var e := InputEventMouseMotion.new()
+	e.device = InputEvent.DEVICE_ID_EMULATION
+	e.position = pos
+	e.relative = rel
+	return e
+
+
+func _scroller_rig() -> Array:
+	var main := _boot()
+	var sc := ScrollContainer.new()
+	sc.position = Vector2(10, 10)
+	sc.size = Vector2(100, 100)
+	main._root.add_child(sc)
+	var bar: ScrollBar = sc.get_v_scroll_bar()
+	bar.max_value = 500.0
+	bar.page = 100.0
+	main._scroller.register(sc)
+	return [main, sc]
+
+
+func test_touch_drag_scrolls_a_registered_container() -> void:
+	var rig := _scroller_rig()
+	var main: Node = rig[0]
+	var sc: ScrollContainer = rig[1]
+	var sc_bar: ScrollBar = sc.get_v_scroll_bar()
+	var start := Vector2(50, 90)
+	main._scroller._input(_mouse(main, start, true))
+	assert_eq(sc_bar.value, 0.0, "press alone does not scroll")
+	main._scroller._input(_motion(start + Vector2(0, -3), Vector2(0, -3)))
+	assert_eq(sc_bar.value, 0.0, "inside the deadzone nothing moves")
+	var far := start + Vector2(0, -60)
+	main._scroller._input(_motion(far, Vector2(0, -60)))
+	assert_true(main._scroller.is_dragging(), "past the deadzone is a drag")
+	assert_true(sc_bar.value > 0.0, "dragging up scrolls down")
+	main._scroller._input(_mouse(main, far, false))
+	assert_true(not main._scroller.is_dragging(), "release ends the drag")
+	main._root.remove_child(sc)
+	sc.free()
+	_finish(main)
+
+
+func test_touch_drag_ignores_real_mouse() -> void:
+	var rig := _scroller_rig()
+	var main: Node = rig[0]
+	var sc: ScrollContainer = rig[1]
+	var press := _mouse(main, Vector2(50, 90), true)
+	press.device = 0
+	main._scroller._input(press)
+	var mv := _motion(Vector2(50, 20), Vector2(0, -70))
+	mv.device = 0
+	main._scroller._input(mv)
+	assert_eq(sc.get_v_scroll_bar().value, 0.0, "desktop mouse is not touch-scrolled")
+	main._root.remove_child(sc)
+	sc.free()
+	_finish(main)
+
+
+func test_touch_tap_on_item_list_selects_but_drag_does_not() -> void:
+	var main := _boot()
+	var list := ItemList.new()
+	var icon := ImageTexture.create_from_image(Image.create(16, 24, false, Image.FORMAT_RGBA8))
+	for i in 6:
+		list.add_item("row %d" % i, icon)  # icon gives rows height even with the headless dummy font
+	list.position = Vector2(10, 10)
+	list.size = Vector2(200, 300)
+	main._root.add_child(list)
+	main._scroller.register(list)
+	var picked: Array[int] = []
+	list.item_selected.connect(func(i: int) -> void: picked.append(i))
+	list.force_update_list_size()
+	var row := list.get_item_rect(2)
+	assert_true(row.size.y > 0.0, "rows have height once visible")
+	var tap_pos := list.get_global_rect().position + row.get_center()
+	main._scroller._input(_mouse(main, tap_pos, true))
+	main._scroller._input(_motion(tap_pos + Vector2(0, 40), Vector2(0, 40)))
+	main._scroller._input(_mouse(main, tap_pos + Vector2(0, 40), false))
+	assert_eq(picked.size(), 0, "dragging the list never selects a row")
+	main._scroller._input(_mouse(main, tap_pos, true))
+	main._scroller._input(_mouse(main, tap_pos, false))
+	assert_eq(picked, [2] as Array[int], "a plain tap selects the row under the finger")
+	main._root.remove_child(list)
+	list.free()
+	_finish(main)
+
+
+# ---- touch board ------------------------------------------------------------------------
+
+func _touch_board(main: Node, size: Vector2) -> BoardView:
+	main.apply_layout(size)  # touch layout
+	var b: BoardView = main.board
+	b.set_tunables(main.tun)
+	b.size = Vector2(main.tun.touch_cell_min_px * 3.0, main.tun.touch_cell_min_px * 3.0)  # smaller than any level
+	return b
+
+
+func test_touch_board_keeps_cell_floor_and_pans() -> void:
+	var main := _boot()
+	var b := _touch_board(main, Vector2(main.tun.narrow_breakpoint_px - 1.0, 1000.0))
+	assert_true(b.cell_size() >= main.tun.touch_cell_min_px, "touch cells never shrink below the floor")
+	assert_true(b.pan_range().x > 0.0 or b.pan_range().y > 0.0, "a board that overflows can pan")
+	var before := b.cell_rect(Vector2i(0, 0)).position
+	var press := b.cell_rect(Vector2i(0, 0)).get_center()
+	var fired: Array[Vector2i] = []
+	b.cell_pressed.connect(func(c: Vector2i, _btn: int) -> void: fired.append(c))
+	b._gui_input(_mouse(main, press, true))
+	b._gui_input(_motion(press - Vector2(main.tun.touch_drag_deadzone_px * 3.0, 0.0), Vector2(-main.tun.touch_drag_deadzone_px * 3.0, 0.0)))
+	b._gui_input(_mouse(main, press, false))
+	assert_true(b.cell_rect(Vector2i(0, 0)).position.x < before.x, "dragging pans the board")
+	assert_eq(fired.size(), 0, "a drag is not a tap")
+	b._gui_input(_motion(Vector2.ZERO, Vector2(-100000.0, 0.0)))
+	assert_true(b.pan.x >= -b.pan_range().x, "pan stays clamped")
+	b.pan = Vector2.ZERO
+	var tap := b.cell_rect(Vector2i(0, 0)).get_center()
+	b._gui_input(_mouse(main, tap, true))
+	b._gui_input(_mouse(main, tap, false))
+	assert_eq(fired, [Vector2i(0, 0)] as Array[Vector2i], "a plain tap still places")
+	_finish(main)
+
+
+func test_mouse_board_is_unchanged_by_pan() -> void:
+	var main := _boot()
+	main.apply_layout(Vector2(main.tun.narrow_breakpoint_px, main.tun.short_breakpoint_px))
+	var b: BoardView = main.board
+	b.pan = Vector2(-50.0, -50.0)
+	b.size = Vector2(2000.0, 2000.0)
+	assert_eq(b.pan_range(), Vector2.ZERO, "a board that fits has no pan range")
+	assert_true(b.cell_rect(Vector2i(0, 0)).position.x >= 0.0, "fitting board is centred, pan ignored")
+	_finish(main)
+
+
+## A swipe that starts on a CheckBox must scroll, never toggle it (browser touch = emulated mouse).
+func test_touch_drag_starting_on_a_checkbox_does_not_toggle_it() -> void:
+	var main := _boot()
+	var sc := ScrollContainer.new()
+	sc.position = Vector2(10, 10)
+	sc.size = Vector2(200, 100)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(col)
+	var boxes: Array[CheckBox] = []
+	for i in 8:
+		var cb := CheckBox.new()
+		cb.text = "row %d" % i
+		cb.custom_minimum_size.y = 40
+		col.add_child(cb)
+		boxes.append(cb)
+	main._root.add_child(sc)
+	main._scroller.register(sc)
+	var vp := main.get_viewport()
+	var start := Vector2(50, 100)
+	vp.push_input(_mouse(main, start, true))
+	for i in 5:
+		var p := start + Vector2(0, -8.0 * (i + 1))
+		vp.push_input(_motion(p, Vector2(0, -8)))
+	vp.push_input(_mouse(main, start + Vector2(0, -40), false))
+	for cb in boxes:
+		assert_true(not cb.button_pressed, "swipe does not toggle %s" % cb.text)
+	main._root.remove_child(sc)
+	sc.free()
 	_finish(main)
