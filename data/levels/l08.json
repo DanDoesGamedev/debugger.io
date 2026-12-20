@@ -2,6 +2,7 @@
   "id": "l08",
   "title": "Turnaround",
   "hint": "Beetles can only turn left. Two lefts and a U-turn make a right.",
+  "hints": ["The beetle heads east into the hazard. It has to come back west and drop down the shaft.", "Beetles reverse at heat and turn left at walls. Facing west, left is down.", "You need two pieces: heat ahead of the beetle to reverse it, and a wall just west of the shaft to turn it down."],
   "tiles": [
     "##########",
     "#.......~#",

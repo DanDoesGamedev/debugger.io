@@ -2,6 +2,7 @@
   "id": "l03",
   "title": "Sweet tooth",
   "hint": "Ants only turn right on their own. Scent can pull them left.",
+  "hints": ["Ants walk straight on. Here only scent can turn one left.", "Ants turn toward scent on their left. Where could this ant turn left, off the bottom corridor?", "Scent spreads one cell. Put the sugar up the shaft so its scent reaches into the shaft."],
   "tiles": [
     "#######",
     "#G....#",

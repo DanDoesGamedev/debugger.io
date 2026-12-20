@@ -7,8 +7,8 @@
   "order": 100,
   "support": {
     "mobile": {
-      "status": "no",
-      "note": "Layout needs a wide screen; clipped on phones."
+      "status": "yes",
+      "note": "Touch layout: tap to place, long-press to remove."
     },
     "browser": {
       "status": "yes",

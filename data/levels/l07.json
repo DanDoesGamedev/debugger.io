@@ -2,6 +2,7 @@
   "id": "l07",
   "title": "Left hook",
   "hint": "Ants never turn left on their own. Heat ahead makes them try.",
+  "hints": ["The ant must leave the bottom corridor at the only opening, but it never turns left by choice.", "Heat ahead makes an ant try a left turn. Place heat so the ant senses it just before the opening.", "The ant will climb the shaft and overshoot into the hazard. A pebble at the top makes it turn right toward the goal."],
   "tiles": [
     "##########",
     "####.~####",

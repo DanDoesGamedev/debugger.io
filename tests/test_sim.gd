@@ -184,3 +184,60 @@ func test_placement_rejects_occupied_cell() -> void:
 	var lvl := reg.level(&"f02")
 	var two: Array[Placement] = [Placement.make(&"beacon", Vector2i(2, 2)), Placement.make(&"beacon", Vector2i(2, 2))]
 	assert_error_contains(Placement.validate(lvl, two), "already occupied")
+
+
+# ---- collision (decisions.md 2026-12-19): blocked move -------------------------------
+
+func _collide(placements: Array, actions: Array[int]) -> Simulation:
+	## placements: [[cell, facing], ...] for bugs 0..n-1 of fixture f02, one action each.
+	var sim := _sim("f02")
+	var intents: Array[Intent] = []
+	for i in placements.size():
+		var b: BugState = sim.state.bugs[i]
+		b.cell = placements[i][0]
+		b.facing = placements[i][1]
+	for i in placements.size():
+		var b: BugState = sim.state.bugs[i]
+		intents.append(Actions.intend(actions[i], b, Senses.read(b, sim.state)))
+	Actions.apply_all(intents, sim.state)
+	return sim
+
+
+func test_collision_same_target_blocks_both() -> void:
+	var sim := _collide([[Vector2i(2, 2), Dir.E], [Vector2i(4, 2), Dir.W]], [Vocab.Action.FORWARD, Vocab.Action.FORWARD])
+	assert_eq(sim.state.bugs[0].cell, Vector2i(2, 2), "first stays")
+	assert_eq(sim.state.bugs[1].cell, Vector2i(4, 2), "second stays")
+	assert_true(sim.state.bugs[0].bumped and sim.state.bugs[1].bumped, "both bumped")
+
+
+func test_collision_swap_is_blocked() -> void:
+	var sim := _collide([[Vector2i(2, 2), Dir.E], [Vector2i(3, 2), Dir.W]], [Vocab.Action.FORWARD, Vocab.Action.FORWARD])
+	assert_eq(sim.state.bugs[0].cell, Vector2i(2, 2))
+	assert_eq(sim.state.bugs[1].cell, Vector2i(3, 2))
+
+
+func test_collision_blocked_by_stationary_bug() -> void:
+	var sim := _collide([[Vector2i(2, 2), Dir.E], [Vector2i(3, 2), Dir.E]], [Vocab.Action.FORWARD, Vocab.Action.WAIT])
+	assert_eq(sim.state.bugs[0].cell, Vector2i(2, 2), "mover blocked by waiter")
+	assert_eq(sim.state.bugs[1].cell, Vector2i(3, 2))
+
+
+func test_collision_follower_moves_into_vacated_cell() -> void:
+	var sim := _collide([[Vector2i(2, 2), Dir.E], [Vector2i(3, 2), Dir.E]], [Vocab.Action.FORWARD, Vocab.Action.FORWARD])
+	assert_eq(sim.state.bugs[0].cell, Vector2i(3, 2), "follower enters the cell its leader left")
+	assert_eq(sim.state.bugs[1].cell, Vector2i(4, 2))
+
+
+
+
+func test_collision_goal_is_shared() -> void:
+	var sim := _collide([[Vector2i(5, 3), Dir.E], [Vector2i(6, 2), Dir.S]], [Vocab.Action.FORWARD, Vocab.Action.FORWARD])
+	assert_eq(sim.state.bugs[0].status, Vocab.STATUS_EXITED, "both exit the same goal tick")
+	assert_eq(sim.state.bugs[1].status, Vocab.STATUS_EXITED)
+
+
+func test_collision_verdict_ignores_spawn_order() -> void:
+	var a := _collide([[Vector2i(2, 2), Dir.E], [Vector2i(4, 2), Dir.W]], [Vocab.Action.FORWARD, Vocab.Action.FORWARD])
+	var b := _collide([[Vector2i(4, 2), Dir.W], [Vector2i(2, 2), Dir.E]], [Vocab.Action.FORWARD, Vocab.Action.FORWARD])
+	assert_eq(a.state.bugs[0].cell, b.state.bugs[1].cell)
+	assert_eq(a.state.bugs[1].cell, b.state.bugs[0].cell)

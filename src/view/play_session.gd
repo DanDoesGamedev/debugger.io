@@ -12,6 +12,8 @@ var level: LevelDef
 var placements: Array[Placement] = []
 var selected_condition: StringName = &""
 var selected_bug: int = 0
+## True once the player has clicked a bug: its sensing overlay stays up without hovering.
+var pinned: bool = false
 var mode: int = Mode.EDIT
 var sim: Simulation
 ## frames[i] = {"t", "bugs": [{i, c, f, s, r}]} straight from the trace (frames[0] = start).
@@ -24,6 +26,7 @@ func load_level(lvl: LevelDef) -> void:
 	level = lvl
 	placements.clear()
 	selected_bug = 0
+	pinned = false
 	selected_condition = level.palette.keys()[0] if not level.palette.is_empty() else &""
 	_to_edit()
 
@@ -157,6 +160,35 @@ func path_of(bug_idx: int) -> Array[Vector2i]:
 		if out.is_empty() or out[out.size() - 1] != c:
 			out.append(c)
 	return out
+
+
+## What a bug perceives right now and which rule would fire next. {} if it has exited.
+## Works in edit mode too (frame 0). Built on a throwaway Simulation: never touches the run.
+func preview(bug_idx: int) -> Dictionary:
+	var fr: Dictionary = frame()
+	if bug_idx < 0 or bug_idx >= fr["bugs"].size():
+		return {}
+	var bd: Dictionary = fr["bugs"][bug_idx]
+	if StringName(bd["s"]) != Vocab.STATUS_ALIVE:
+		return {}
+	var s := Simulation.create(level, placements, "", false)
+	var b: BugState = s.state.bugs[bug_idx]
+	b.cell = JsonUtil.as_cell(bd["c"])
+	b.facing = Dir.from_name(bd["f"])
+	var f := Senses.read(b, s.state)
+	var ri := RuleEngine.first_match(f, b.ruleset)
+	return {"cells": f.cells.duplicate(), "tiles": f.tiles.duplicate(), "signals": f.signals.duplicate(true),
+		"rule": ri, "text": _describe_preview(f, b.ruleset, ri)}
+
+
+func _describe_preview(f: SenseFrame, rs: RulesetDef, ri: int) -> String:
+	var lines: PackedStringArray = []
+	for i in Vocab.Sense.COUNT:
+		var sigs := ", ".join(PackedStringArray(f.signals[i]))
+		lines.append("%s: %s%s" % [Vocab.SENSE_NAMES[i], f.tiles[i], "  +" + sigs if sigs != "" else ""])
+	if ri >= 0:
+		lines.append("next: rule %d  %s" % [ri, rs.rules[ri].describe()])
+	return "\n".join(lines)
 
 
 ## Static per-run conditions (fixed + placed) for drawing.

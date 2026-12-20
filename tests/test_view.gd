@@ -185,3 +185,99 @@ func test_board_scales_down_for_large_levels() -> void:
 	var c := Vector2i(1, 1)
 	assert_eq(b.cell_at(b.cell_rect(c).get_center()), c, "hit-testing matches drawing")
 	_finish(main)
+
+
+func test_layout_switches_at_breakpoint() -> void:
+	var main := _boot()
+	var w: float = main.tun.narrow_breakpoint_px
+	main.apply_layout(w - 1.0)
+	assert_true(main.is_narrow(), "below breakpoint is narrow")
+	assert_eq(main.board.get_parent(), main._center, "board lives in centre column")
+	assert_eq(main._center.get_parent(), main._narrow_col, "narrow: centre stacked on top")
+	assert_eq(main._left.get_parent(), main._tabs, "narrow: levels in a tab")
+	main.apply_layout(w)
+	assert_true(not main.is_narrow(), "at breakpoint is wide")
+	assert_eq(main._center.get_parent(), main._wide_row, "wide: three columns")
+	assert_eq(main._right.get_parent(), main._wide_row, "wide: panel in the row")
+	main.select_level(main.session.level.id)
+	assert_eq(main._level_list.get_selected_items().size(), 1, "level selection survives re-parenting")
+	_finish(main)
+
+
+func _touch(main: Node, cell: Vector2i, pressed: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.device = InputEvent.DEVICE_ID_EMULATION
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = pressed
+	e.position = main.board.cell_rect(cell).get_center()
+	main.board._gui_input(e)
+
+
+func test_touch_tap_places_and_long_press_removes() -> void:
+	var main := _boot()
+	var s: PlaySession = main.session
+	var cell: Vector2i = s.level.placeable_cells[0]
+	main._select_condition(s.level.palette.keys()[0])
+	_touch(main, cell, true)
+	_touch(main, cell, false)
+	assert_true(s.placement_at(cell) != null, "tap places")
+	_touch(main, cell, true)
+	main.board._on_long_press()
+	_touch(main, cell, false)
+	assert_true(s.placement_at(cell) == null, "long press removes, release does not re-place")
+	_finish(main)
+
+
+func test_preview_reports_senses_and_next_rule() -> void:
+	var main := _boot()
+	var s: PlaySession = main.session
+	var p := s.preview(0)
+	assert_true(not p.is_empty(), "alive bug has a preview")
+	assert_eq((p["cells"] as Array).size(), Vocab.Sense.COUNT)
+	assert_true(int(p["rule"]) >= 0, "a rule always matches")
+	assert_true(String(p["text"]).contains("next: rule"), "text names the next rule")
+	main.board.hover_cell = s.level.spawns[0].cell
+	assert_eq(main.board.inspected_bug(), 0, "hovering a bug inspects it")
+	main.board.hover_cell = Vector2i(-1, -1)
+	assert_eq(main.board.inspected_bug(), -1, "nothing inspected until a bug is clicked")
+	main.press_cell(s.level.spawns[0].cell, MOUSE_BUTTON_LEFT)
+	assert_eq(main.board.inspected_bug(), 0, "clicked bug stays inspected (touch)")
+	_finish(main)
+
+
+func test_bug_log_follows_cursor() -> void:
+	var main := _boot()
+	var s: PlaySession = main.session
+	main.set_bug_logged(0, true)
+	assert_true(main.is_bug_logged(0))
+	assert_true(main.log_text().contains("log appears"), "before Run there is nothing to log")
+	s.run()
+	s.seek(2)
+	main._refresh()
+	var rows: PackedStringArray = main.log_text().split("\n")
+	assert_eq(rows.size(), 1 + 2, "header + one row per tick up to the cursor")
+	s.back()
+	main._refresh()
+	assert_eq(main.log_text().split("\n").size(), 1 + 1, "stepping back shortens the log")
+	main.set_bug_logged(0, false)
+	assert_eq(main.log_text(), "", "log cleared when no bug is logged")
+	_finish(main)
+
+
+func test_every_level_has_hints_and_button_reveals_in_order() -> void:
+	var main := _boot()
+	var reg := DefRegistry.active()
+	for id in reg.level_ids:
+		assert_true(reg.level(id).hints.size() > 0, "%s has hints" % id)
+	var s: PlaySession = main.session
+	var first := s.level.hints[0]
+	assert_true(not main.hint_text().contains(first), "hints hidden until asked")
+	main.reveal_hint()
+	assert_true(main.hint_text().contains(first), "first hint shown")
+	assert_true(not main.hint_text().contains(s.level.hints[1]), "second still hidden")
+	for i in s.level.hints.size() + 1:
+		main.reveal_hint()
+	assert_true(main.hint_text().contains(s.level.hints[s.level.hints.size() - 1]), "all shown, no overflow")
+	main.select_level(reg.level_ids[1])
+	assert_true(not main.hint_text().contains("Hint 1:"), "reveal count is per level")
+	_finish(main)

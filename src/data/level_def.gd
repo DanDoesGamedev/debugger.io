@@ -5,6 +5,8 @@ extends RefCounted
 var id: StringName = &""
 var title: String = ""
 var hint: String = ""
+## Progressive nudges, shown one at a time on request. Not part of the digest (editing a hint must not invalidate solutions).
+var hints: PackedStringArray = []
 var rows: PackedStringArray = []
 var legend: Dictionary = {}  # char -> tile StringName
 var width: int = 0
@@ -27,6 +29,8 @@ static func from_dict(d: Dictionary) -> LevelDef:
 	l.id = StringName(d["id"])
 	l.title = d.get("title", "")
 	l.hint = d.get("hint", "")
+	for h in d.get("hints", []):
+		l.hints.append(String(h))
 	for r in d["tiles"]:
 		l.rows.append(String(r))
 	for k in d["legend"]:
@@ -47,7 +51,9 @@ static func from_dict(d: Dictionary) -> LevelDef:
 		l.fails.append(StringName(f))
 	l.win = StringName(d["win"]["type"])
 	l.tick_limit = JsonUtil.as_int(d["tick_limit"])
-	l.source_digest = JSON.stringify(d).sha256_text()
+	var core := d.duplicate()
+	core.erase("hints")
+	l.source_digest = JSON.stringify(core).sha256_text()
 	l._resolve_placeable(d["placeable"])
 	return l
 

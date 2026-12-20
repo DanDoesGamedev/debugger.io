@@ -45,7 +45,7 @@ flowchart LR
 ## 5. MVP (first build)
 
 - [x] Sim core, solver, minimal view, 10 solver-verified levels (P0-P4)
-- [ ] Responsive / phone layout
+- [x] Responsive / phone layout
 - [ ] Win-state frames for the hub carousel
 
 ## 6. Roadmap
@@ -60,7 +60,7 @@ flowchart LR
 
 ## 8. Open questions
 
-- [ ] Phone layout: responsive UI or landscape-only? Decided by Dan after playtests.
+- [x] Phone layout: responsive UI (decided 2026-12-19).
 
 ---
 

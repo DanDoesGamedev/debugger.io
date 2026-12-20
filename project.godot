@@ -13,6 +13,7 @@ config/features=PackedStringArray("4.6", "GL Compatibility")
 window/size/viewport_width=1280
 window/size/viewport_height=800
 window/stretch/aspect="expand"
+window/dpi/allow_hidpi=false
 
 [rendering]
 

@@ -64,7 +64,7 @@ Run Godot from the repo root (or pass `--path`).
 - Senses: `here|ahead|left|right` → tile (`floor|wall|hazard|goal`; blocking
   condition or out-of-bounds reads `wall`) + signals present.
 - Actions: `forward|turn_left|turn_right|turn_around|wait`. Forward into wall = stay.
-- Bugs share cells (no collision). Goal = exited. Hazard = dead → FAIL.
+- Blocked-move collision: two alive bugs never end a tick in one cell (goal/hazard exempt). Goal = exited. Hazard = dead → FAIL.
 - WIN: all bugs exited. FAIL: any bug dead, or tick limit reached.
 - Last rule of every ruleset must be `{"always": true}` (validator enforces).
 

@@ -2,6 +2,7 @@
   "id": "l04",
   "title": "Opposites",
   "hint": "One ant, one beetle, two exits. Ants turn right, beetles turn left.",
+  "hints": ["Two bugs, two exits, one corridor. Both exits are below it.", "Both bugs walk toward each other and turn at a wall: the ant to its right, the beetle to its left. Both turns point down.", "One pebble can serve both bugs: put it between the two openings."],
   "tiles": [
     "#########",
     "#.......#",

@@ -13,9 +13,28 @@ var board: BoardView
 var load_errors: Array[String] = []
 
 var _root: Control
+var _margin: MarginContainer
+var _wide_row: HBoxContainer
+var _narrow_col: VBoxContainer
+var _tabs: TabContainer
+var _right_scroll: ScrollContainer
+var _left: Control
+var _center: Control
+var _right: Control
+var _trace_panel: Control
+var _key_hints: Label
+var _remove_toggle: CheckBox
+var _log_toggle: CheckBox
+var _log: RichTextLabel
+var _log_panel: Control
+var _logged: Dictionary = {}  # bug idx -> true
+var _narrow: bool = false
+var _layout_ready: bool = false
 var _level_list: ItemList
 var _title: Label
 var _hint: Label
+var _hint_button: Button
+var _hints_shown: Dictionary = {}  # level id -> count revealed (memory only)
 var _tick_label: Label
 var _status: Label
 var _palette_box: VBoxContainer
@@ -62,9 +81,33 @@ func select_level(id: StringName) -> void:
 	if _level_list.get_selected_items() != PackedInt32Array([idx]):
 		_level_list.select(idx)
 	_title.text = "%s  %s" % [id, lvl.title]
-	_hint.text = "%s\nGoal: every bug into a green ring. Red stripes kill." % lvl.hint
+	_refresh_hint()
 	_build_palette()
 	_refresh()
+
+
+func reveal_hint() -> void:
+	var id := session.level.id
+	var n := int(_hints_shown.get(id, 0))
+	if n < session.level.hints.size():
+		_hints_shown[id] = n + 1
+	_refresh_hint()
+
+
+func hint_text() -> String:
+	return _hint.text
+
+
+func _refresh_hint() -> void:
+	var lvl := session.level
+	var shown := int(_hints_shown.get(lvl.id, 0))
+	var text := "%s\nGoal: every bug into a green ring. Red stripes kill." % lvl.hint
+	for i in shown:
+		text += "\nHint %d: %s" % [i + 1, lvl.hints[i]]
+	_hint.text = text
+	_hint_button.visible = not lvl.hints.is_empty()
+	_hint_button.disabled = shown >= lvl.hints.size()
+	_hint_button.text = "Hint %d/%d" % [shown, lvl.hints.size()]
 
 
 func press_cell(cell: Vector2i, button: int) -> void:
@@ -80,6 +123,22 @@ func toggle_play() -> void:
 	_playing = not _playing
 	_accum = 0.0
 	_refresh()
+
+
+func set_bug_logged(idx: int, on: bool) -> void:
+	if on:
+		_logged[idx] = true
+	else:
+		_logged.erase(idx)
+	_refresh()
+
+
+func is_bug_logged(idx: int) -> bool:
+	return _logged.has(idx)
+
+
+func log_text() -> String:
+	return _log.get_parsed_text()
 
 
 func status_text() -> String:
@@ -148,10 +207,11 @@ func _on_cell_pressed(cell: Vector2i, button: int) -> void:
 	for b in frame["bugs"]:
 		if JsonUtil.as_cell(b["c"]) == cell and StringName(b["s"]) != Vocab.STATUS_EXITED and button == MOUSE_BUTTON_LEFT:
 			session.selected_bug = int(b["i"])
+			session.pinned = true
 			board.queue_redraw()
 			_refresh()
 			return
-	if button == MOUSE_BUTTON_RIGHT:
+	if button == MOUSE_BUTTON_RIGHT or (button == MOUSE_BUTTON_LEFT and _remove_toggle.button_pressed):
 		_playing = false
 		session.remove(cell)
 		return
@@ -220,6 +280,9 @@ func _refresh() -> void:
 	_status.add_theme_color_override("font_color", _status_colour())
 	_code.text = _code_listing()
 	_trace.text = _trace_listing()
+	_log_toggle.set_pressed_no_signal(_logged.has(session.selected_bug))
+	_log_panel.visible = not _logged.is_empty()
+	_log.text = _log_listing()
 
 
 func _status_line() -> String:
@@ -278,6 +341,10 @@ func _code_listing() -> String:
 			lines.append("[color=#%s][b]%s[/b][/color]" % [tun.colour("code_active").to_html(false), line])
 		else:
 			lines.append("[color=#%s]%s[/color]" % [tun.colour("code_line_no").to_html(false), line])
+	var pv := session.preview(idx)
+	if not pv.is_empty():
+		lines.append("")
+		lines.append("[color=#%s]%s[/color]" % [tun.colour("text_dim").to_html(false), String(pv["text"]).replace("[", "[lb]")])
 	return "\n".join(lines)
 
 
@@ -286,6 +353,32 @@ const _SHORT_ACTIONS: Array[String] = ["fwd", "left", "right", "back", "wait"]
 
 func _short_action(a: int) -> String:
 	return _SHORT_ACTIONS[a]
+
+
+## Full history up to the cursor for every logged bug: tick, rule that fired, where it ended.
+func _log_listing() -> String:
+	if _logged.is_empty():
+		return ""
+	if session.mode != PlaySession.Mode.PLAYBACK:
+		return "[color=#%s]log appears after Run[/color]" % tun.colour("text_dim").to_html(false)
+	var lines: PackedStringArray = []
+	var ids: Array = _logged.keys()
+	ids.sort()
+	for idx: int in ids:
+		var sp: SpawnDef = session.level.spawns[idx]
+		var rs := DefRegistry.active().ruleset(DefRegistry.active().bug(sp.bug_id).ruleset_id)
+		lines.append("[color=#%s]%s #%d[/color]" % [tun.colour("code_active").to_html(false), DefRegistry.active().bug(sp.bug_id).name, idx])
+		for i in range(1, session.cursor + 1):
+			var b: Dictionary = session.frames[i]["bugs"][idx]
+			var r := int(b["r"])
+			if r < 0:
+				continue
+			var c := JsonUtil.as_cell(b["c"])
+			var row := "t%02d  rule %d  %s  @%d,%d %s" % [int(session.frames[i]["t"]), r, rs.rules[r].describe(), c.x, c.y, b["f"]]
+			if StringName(b["s"]) != Vocab.STATUS_ALIVE:
+				row += "  (%s)" % b["s"]
+			lines.append(row.replace("[", "[lb]"))
+	return "\n".join(lines)
 
 
 func _trace_listing() -> String:
@@ -323,19 +416,68 @@ func _build_ui() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(bg)
 
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_margin = MarginContainer.new()
+	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_margin)
+
+	_wide_row = HBoxContainer.new()
+	_wide_row.add_theme_constant_override("separation", tun.grid_margin_px)
+	_narrow_col = VBoxContainer.new()
+	_narrow_col.add_theme_constant_override("separation", tun.ui_separation_px)
+	_tabs = TabContainer.new()
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_right_scroll = ScrollContainer.new()
+	_right_scroll.name = "Conditions"
+	_right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+
+	_left = _build_left()
+	_left.name = "Levels"
+	_center = _build_center()
+	_right = _build_right()
+	get_viewport().size_changed.connect(_on_viewport_resized)
+	apply_layout(get_viewport().get_visible_rect().size.x)
+
+
+func _on_viewport_resized() -> void:
+	apply_layout(get_viewport().get_visible_rect().size.x)
+
+
+func is_narrow() -> bool:
+	return _narrow
+
+
+## Same widgets, two arrangements: wide = three columns, narrow = board on top and
+## a tab strip below. Widgets are re-parented, never duplicated.
+func apply_layout(width: float) -> void:
+	var narrow := width < tun.narrow_breakpoint_px
+	if _layout_ready and narrow == _narrow:
+		return
+	_layout_ready = true
+	_narrow = narrow
+	for n: Node in [_left, _center, _right, _right_scroll, _tabs, _wide_row, _narrow_col]:
+		if n.get_parent() != null:
+			n.get_parent().remove_child(n)
+	var gap := tun.ui_separation_px if narrow else tun.grid_margin_px
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(side, tun.grid_margin_px)
-	_root.add_child(margin)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", tun.grid_margin_px)
-	margin.add_child(row)
-
-	row.add_child(_build_left())
-	row.add_child(_build_center())
-	row.add_child(_build_right())
+		_margin.add_theme_constant_override(side, gap)
+	_left.custom_minimum_size.x = 0 if narrow else tun.level_list_width_px
+	_right.custom_minimum_size.x = 0 if narrow else tun.panel_width_px
+	_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_SHRINK_END
+	_trace_panel.custom_minimum_size.y = tun.trace_rows_visible * tun.font_size if narrow else 0
+	_key_hints.visible = not narrow
+	_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if narrow:
+		_margin.add_child(_narrow_col)
+		_narrow_col.add_child(_center)
+		_narrow_col.add_child(_tabs)
+		_right_scroll.add_child(_right)
+		_tabs.add_child(_right_scroll)
+		_tabs.add_child(_left)
+	else:
+		_margin.add_child(_wide_row)
+		_wide_row.add_child(_left)
+		_wide_row.add_child(_center)
+		_wide_row.add_child(_right)
 
 
 func _build_left() -> Control:
@@ -352,7 +494,8 @@ func _build_left() -> Control:
 	_level_list.item_selected.connect(func(i: int) -> void: select_level(DefRegistry.active().level_ids[i]))
 	col.add_child(_level_list)
 	col.add_child(_dim_label("*  solved   ** optimal"))
-	col.add_child(_dim_label("space  run/pause\n. ,   step / back\nr      reset\ns      signals\n1..    pick condition\nR-click remove"))
+	_key_hints = _dim_label("space  run/pause\n. ,   step / back\nr      reset\ns      signals\n1..    pick condition\nR-click remove")
+	col.add_child(_key_hints)
 	return col
 
 
@@ -366,6 +509,9 @@ func _build_center() -> Control:
 	_hint = _dim_label("")
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_hint)
+	_hint_button = _button("Hint", reveal_hint)
+	_hint_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(_hint_button)
 
 	board = BoardView.new()
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -374,8 +520,9 @@ func _build_center() -> Control:
 	board.cell_pressed.connect(_on_cell_pressed)
 	col.add_child(board)
 
-	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", tun.ui_separation_px)
+	var bar := HFlowContainer.new()  # wraps on narrow screens
+	bar.add_theme_constant_override("h_separation", tun.ui_separation_px)
+	bar.add_theme_constant_override("v_separation", tun.ui_separation_px)
 	bar.add_child(_button("Reset", func() -> void:
 		_playing = false
 		session.reset()))
@@ -416,6 +563,9 @@ func _build_right() -> Control:
 	_palette_box = VBoxContainer.new()
 	_palette_box.add_theme_constant_override("separation", tun.ui_separation_px)
 	col.add_child(_palette_box)
+	_remove_toggle = CheckBox.new()
+	_remove_toggle.text = "remove mode (tap to remove)"
+	col.add_child(_remove_toggle)
 	_signals_toggle = CheckBox.new()
 	_signals_toggle.text = "show signals"
 	_signals_toggle.button_pressed = true
@@ -429,6 +579,11 @@ func _build_right() -> Control:
 	col.add_child(_dim_label("bug (click a bug to inspect)"))
 	_code = _rich()
 	col.add_child(_panel(_code))
+	_log_toggle = CheckBox.new()
+	_log_toggle.text = "log this bug"
+	_log_toggle.toggled.connect(func(on: bool) -> void:
+		set_bug_logged(session.selected_bug, on))
+	col.add_child(_log_toggle)
 	col.add_child(_dim_label("trace"))
 	_trace = _rich()
 	_trace.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -440,7 +595,16 @@ func _build_right() -> Control:
 	var tp := _panel(scroll)
 	tp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tp.clip_contents = true
+	_trace_panel = tp
 	col.add_child(tp)
+	_log = RichTextLabel.new()
+	_log.bbcode_enabled = true
+	_log.scroll_following = true
+	_log.selection_enabled = true
+	_log.custom_minimum_size.y = tun.trace_rows_visible * tun.font_size
+	_log_panel = _panel(_log)
+	_log_panel.visible = false
+	col.add_child(_log_panel)
 	return col
 
 
