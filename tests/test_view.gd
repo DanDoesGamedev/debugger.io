@@ -281,3 +281,100 @@ func test_every_level_has_hints_and_button_reveals_in_order() -> void:
 	main.select_level(reg.level_ids[1])
 	assert_true(not main.hint_text().contains("Hint 1:"), "reveal count is per level")
 	_finish(main)
+
+
+# ---- touch scrolling ------------------------------------------------------------------
+
+func _mouse(main: Node, pos: Vector2, pressed: bool) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.device = InputEvent.DEVICE_ID_EMULATION
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = pressed
+	e.position = pos
+	return e
+
+
+func _motion(pos: Vector2, rel: Vector2) -> InputEventMouseMotion:
+	var e := InputEventMouseMotion.new()
+	e.device = InputEvent.DEVICE_ID_EMULATION
+	e.position = pos
+	e.relative = rel
+	return e
+
+
+func _scroller_rig() -> Array:
+	var main := _boot()
+	var sc := ScrollContainer.new()
+	sc.position = Vector2(10, 10)
+	sc.size = Vector2(100, 100)
+	main._root.add_child(sc)
+	var bar: ScrollBar = sc.get_v_scroll_bar()
+	bar.max_value = 500.0
+	bar.page = 100.0
+	main._scroller.register(sc)
+	return [main, sc]
+
+
+func test_touch_drag_scrolls_a_registered_container() -> void:
+	var rig := _scroller_rig()
+	var main: Node = rig[0]
+	var sc: ScrollContainer = rig[1]
+	var sc_bar: ScrollBar = sc.get_v_scroll_bar()
+	var start := Vector2(50, 90)
+	main._scroller._input(_mouse(main, start, true))
+	assert_eq(sc_bar.value, 0.0, "press alone does not scroll")
+	main._scroller._input(_motion(start + Vector2(0, -3), Vector2(0, -3)))
+	assert_eq(sc_bar.value, 0.0, "inside the deadzone nothing moves")
+	var far := start + Vector2(0, -60)
+	main._scroller._input(_motion(far, Vector2(0, -60)))
+	assert_true(main._scroller.is_dragging(), "past the deadzone is a drag")
+	assert_true(sc_bar.value > 0.0, "dragging up scrolls down")
+	main._scroller._input(_mouse(main, far, false))
+	assert_true(not main._scroller.is_dragging(), "release ends the drag")
+	main._root.remove_child(sc)
+	sc.free()
+	_finish(main)
+
+
+func test_touch_drag_ignores_real_mouse() -> void:
+	var rig := _scroller_rig()
+	var main: Node = rig[0]
+	var sc: ScrollContainer = rig[1]
+	var press := _mouse(main, Vector2(50, 90), true)
+	press.device = 0
+	main._scroller._input(press)
+	var mv := _motion(Vector2(50, 20), Vector2(0, -70))
+	mv.device = 0
+	main._scroller._input(mv)
+	assert_eq(sc.get_v_scroll_bar().value, 0.0, "desktop mouse is not touch-scrolled")
+	main._root.remove_child(sc)
+	sc.free()
+	_finish(main)
+
+
+func test_touch_tap_on_item_list_selects_but_drag_does_not() -> void:
+	var main := _boot()
+	var list := ItemList.new()
+	var icon := ImageTexture.create_from_image(Image.create(16, 24, false, Image.FORMAT_RGBA8))
+	for i in 6:
+		list.add_item("row %d" % i, icon)  # icon gives rows height even with the headless dummy font
+	list.position = Vector2(10, 10)
+	list.size = Vector2(200, 300)
+	main._root.add_child(list)
+	main._scroller.register(list)
+	var picked: Array[int] = []
+	list.item_selected.connect(func(i: int) -> void: picked.append(i))
+	list.force_update_list_size()
+	var row := list.get_item_rect(2)
+	assert_true(row.size.y > 0.0, "rows have height once visible")
+	var tap_pos := list.get_global_rect().position + row.get_center()
+	main._scroller._input(_mouse(main, tap_pos, true))
+	main._scroller._input(_motion(tap_pos + Vector2(0, 40), Vector2(0, 40)))
+	main._scroller._input(_mouse(main, tap_pos + Vector2(0, 40), false))
+	assert_eq(picked.size(), 0, "dragging the list never selects a row")
+	main._scroller._input(_mouse(main, tap_pos, true))
+	main._scroller._input(_mouse(main, tap_pos, false))
+	assert_eq(picked, [2] as Array[int], "a plain tap selects the row under the finger")
+	main._root.remove_child(list)
+	list.free()
+	_finish(main)

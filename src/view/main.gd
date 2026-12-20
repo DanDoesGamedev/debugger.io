@@ -29,6 +29,8 @@ var _log: RichTextLabel
 var _log_panel: Control
 var _logged: Dictionary = {}  # bug idx -> true
 var _narrow: bool = false
+var _scroller: TouchScroller
+var _trace_scroll: ScrollContainer
 var _layout_ready: bool = false
 var _level_list: ItemList
 var _title: Label
@@ -430,10 +432,15 @@ func _build_ui() -> void:
 	_right_scroll.name = "Conditions"
 	_right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 
+	_scroller = TouchScroller.new()
+	_scroller.tun = tun
+	add_child(_scroller)
 	_left = _build_left()
 	_left.name = "Levels"
 	_center = _build_center()
 	_right = _build_right()
+	for c: Control in [_right_scroll, _trace_scroll, _log, _level_list]:
+		_scroller.register(c)
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	apply_layout(get_viewport().get_visible_rect().size.x)
 
@@ -465,6 +472,8 @@ func apply_layout(width: float) -> void:
 	_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_SHRINK_END
 	_trace_panel.custom_minimum_size.y = tun.trace_rows_visible * tun.font_size if narrow else 0
 	_key_hints.visible = not narrow
+	for r: RichTextLabel in [_code, _trace, _log]:
+		r.selection_enabled = not narrow  # a drag must scroll, not select
 	_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if narrow:
 		_margin.add_child(_narrow_col)
@@ -588,6 +597,7 @@ func _build_right() -> Control:
 	_trace = _rich()
 	_trace.autowrap_mode = TextServer.AUTOWRAP_OFF
 	var scroll := ScrollContainer.new()
+	_trace_scroll = scroll
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(_trace)
@@ -747,6 +757,7 @@ func _check_hot_reload() -> void:
 	if fresh == null:
 		return
 	tun = fresh
+	_scroller.tun = tun
 	session.tunables_hash = tun.digest()
 	_root.theme = _make_theme()
 	board.set_tunables(tun)

@@ -31,6 +31,10 @@ const PATH := "res://tunables/tunables.tres"
 @export var speed_slider_width_px: int
 @export var narrow_breakpoint_px: int
 @export var long_press_sec: float
+@export var short_breakpoint_px: int
+@export var touch_cell_min_px: int
+@export var touch_drag_deadzone_px: int
+@export var touch_flick_decay: float
 
 @export_group("Glyphs")
 @export var bug_glyph_scale: float
