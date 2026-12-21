@@ -3,18 +3,22 @@ extends TestCase
 
 
 const TEST_PROGRESS := "user://test_progress.json"
+const TEST_CUSTOM := "user://test_custom.json"
 
 
 func _boot() -> Node:
+	if FileAccess.file_exists(TEST_CUSTOM): DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_CUSTOM))
 	if FileAccess.file_exists(TEST_PROGRESS): DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PROGRESS))
 	var main: Node = load("res://main.tscn").instantiate()
 	main.progress_path = TEST_PROGRESS
+	main.custom_path = TEST_CUSTOM
 	tree.root.add_child(main)
 	assert_empty(main.load_errors, "view data load:")
 	return main
 
 
 func _finish(main: Node) -> void:
+	if FileAccess.file_exists(TEST_CUSTOM): DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_CUSTOM))
 	tree.root.remove_child(main)
 	main.free()
 	if FileAccess.file_exists(TEST_PROGRESS): DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PROGRESS))
@@ -470,4 +474,93 @@ func test_touch_drag_starting_on_a_checkbox_does_not_toggle_it() -> void:
 		assert_true(not cb.button_pressed, "swipe does not toggle %s" % cb.text)
 	main._root.remove_child(sc)
 	sc.free()
+	_finish(main)
+
+
+# ---- level editor -----------------------------------------------------------------------
+
+func _tool(main: Node, t: String) -> void:
+	main._editor.tool = t
+
+
+func _draw_puzzle(main: Node) -> void:
+	var ed: LevelEditor = main._editor
+	_tool(main, LevelEditor.TOOL_TILE + CustomLevels.CH_GOAL)
+	ed._on_cell(Vector2i(1, 1), true)
+	_tool(main, LevelEditor.TOOL_TILE + CustomLevels.CH_HAZARD)
+	ed._on_cell(Vector2i(6, 1), true)
+	_tool(main, LevelEditor.TOOL_SPAWN + "beetle")
+	ed._on_cell(Vector2i(5, 1), true)
+	ed._counts[&"heater"].value = 1  # fires the palette handler
+
+
+func test_editor_painting_spawns_and_resize() -> void:
+	var main := _boot()
+	main.open_editor()
+	var ed: LevelEditor = main._editor
+	_tool(main, LevelEditor.TOOL_SPAWN + "beetle")
+	ed._on_cell(Vector2i(2, 2), true)
+	assert_eq(ed.spawn_index(Vector2i(2, 2)), 0, "spawn placed")
+	assert_eq(ed.draft["spawns"][0]["facing"], "E", "new bugs face east")
+	ed._on_cell(Vector2i(2, 2), true)
+	assert_eq(ed.draft["spawns"][0]["facing"], "S", "tapping again turns it")
+	_tool(main, LevelEditor.TOOL_TILE + CustomLevels.CH_WALL)
+	ed._on_cell(Vector2i(2, 2), true)
+	assert_eq(ed.spawn_index(Vector2i(2, 2)), -1, "painting a wall removes the bug")
+	_tool(main, LevelEditor.TOOL_SPAWN + "ant")
+	ed._on_cell(Vector2i(3, 3), true)
+	assert_eq(ed.spawn_index(Vector2i(3, 3)), 0, "spawn on a floor")
+	ed._height.value = main.tun.editor_min_size
+	assert_eq(ed.spawn_index(Vector2i(3, 3)), -1, "shrinking drops bugs outside the board")
+	assert_eq(ed.draft["tiles"].size(), main.tun.editor_min_size, "rows resized")
+	_finish(main)
+
+
+func test_editor_save_needs_a_playtest_win() -> void:
+	var main := _boot()
+	var reg := DefRegistry.active()
+	var before := reg.level_ids.size()
+	main.open_editor()
+	var ed: LevelEditor = main._editor
+	assert_true(not ed.check(true), "a blank level does not pass the check")
+	_draw_puzzle(main)
+	assert_true(ed.check(true), "the drawn puzzle is valid and solvable")
+	ed.save()
+	assert_eq(CustomLevels.load_store(TEST_CUSTOM).size(), 0, "nothing saved before a win")
+	ed.playtest()
+	assert_eq(main.session.level.id, &"draft", "playtest loads the draft")
+	assert_true(main._playtest_bar.visible, "playtest banner shown")
+	var sol := Solver.solve(main.session.level, main.tun.editor_solver_budget, main.tun.solver_max_k)
+	for p: Placement in sol.placements:
+		assert_empty(main.session.place(p.condition_id, p.cell), "placing the solution:")
+	main.session.run()
+	main.session.seek(main.session.frames.size())
+	main._on_run_finished()
+	assert_true(ed.is_verified(), "winning unlocks save")
+	main.close_playtest()
+	assert_true(not reg.level_ids.has(&"draft"), "draft is removed after the playtest")
+	ed.save()
+	assert_eq(CustomLevels.load_store(TEST_CUSTOM).size(), 1, "saved after the win")
+	assert_eq(reg.level_ids.size(), before + 1, "saved level joins the level list")
+	_tool(main, LevelEditor.TOOL_TILE + CustomLevels.CH_WALL)
+	ed._on_cell(Vector2i(3, 3), true)
+	assert_true(not ed.is_verified(), "an edit locks Save again")
+	CustomLevels.unregister(reg, &"c01")
+	_finish(main)
+
+
+func test_editor_export_and_import() -> void:
+	var main := _boot()
+	main.open_editor()
+	var ed: LevelEditor = main._editor
+	_draw_puzzle(main)
+	ed.export_text()
+	var text: String = ed._text.text
+	ed.new_level()
+	ed._text.text = text
+	ed.import_text()
+	assert_eq(ed.spawn_index(Vector2i(5, 1)), 0, "import restores the level")
+	ed._text.text = "{\"id\": 1}"
+	ed.import_text()
+	assert_true(ed._message.text.begins_with("Import failed"), "bad import is refused")
 	_finish(main)

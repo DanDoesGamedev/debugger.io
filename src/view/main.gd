@@ -6,6 +6,7 @@ const PROGRESS_PATH := "user://progress.json"
 
 ## Tests point this elsewhere before adding the node to the tree.
 var progress_path: String = PROGRESS_PATH
+var custom_path: String = CustomLevels.STORE_PATH
 
 var tun: Tunables
 var session := PlaySession.new()
@@ -39,6 +40,10 @@ var _log_panel: Control
 var _logged: Dictionary = {}  # bug idx -> true
 var _mode: int = Mode.WIDE
 var _scroller: TouchScroller
+var _editor: LevelEditor
+var _playtest_bar: Control
+var _playtest_label: Label
+var _playtesting: bool = false
 var _trace_scroll: ScrollContainer
 var _layout_ready: bool = false
 var _level_list: ItemList
@@ -74,6 +79,7 @@ func _ready() -> void:
 		_show_load_errors()
 		return
 	session.changed.connect(_refresh)
+	CustomLevels.register_all(DefRegistry.active(), CustomLevels.load_store(custom_path))
 	_fill_level_list()
 	var reg := DefRegistry.active()
 	if not reg.level_ids.is_empty():
@@ -95,6 +101,41 @@ func select_level(id: StringName) -> void:
 	_refresh_hint()
 	_build_palette()
 	_refresh()
+
+
+func open_editor() -> void:
+	_playing = false
+	_margin.visible = false
+	_editor.visible = true
+
+
+func close_editor() -> void:
+	_editor.visible = false
+	_margin.visible = true
+
+
+## Plays the editor's draft as a normal level; winning it unlocks Save in the editor.
+func _start_playtest(draft: Dictionary) -> void:
+	var reg := DefRegistry.active()
+	CustomLevels.register(reg, draft)
+	_playtesting = true
+	_fill_level_list()
+	close_editor()
+	select_level(StringName(CustomLevels.DRAFT_ID))
+	_playtest_bar.visible = true
+	_playtest_label.text = "Playtest: win this level to unlock Save."
+
+
+func close_playtest() -> void:
+	_playtesting = false
+	_playtest_bar.visible = false
+	var reg := DefRegistry.active()
+	var on_draft := session.level != null and String(session.level.id) == CustomLevels.DRAFT_ID
+	CustomLevels.unregister(reg, StringName(CustomLevels.DRAFT_ID))
+	_fill_level_list()
+	if on_draft and not reg.level_ids.is_empty():
+		select_level(reg.level_ids[0])
+	open_editor()
 
 
 func reveal_hint() -> void:
@@ -181,8 +222,8 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
-	if session.level == null:
-		return
+	if session.level == null or _editor.visible:
+		return  # typing in the editor must not trigger run/step shortcuts
 	if event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
 		return
 	match event.keycode:
@@ -250,6 +291,10 @@ func _on_run_finished() -> void:
 		if r.bug >= 0:
 			session.selected_bug = r.bug
 		_refresh()
+		return
+	if _playtesting and String(session.level.id) == CustomLevels.DRAFT_ID:
+		_editor.mark_verified()
+		_playtest_label.text = "You won! Back to the editor to save."
 		return
 	var id := String(session.level.id)
 	var used := session.placements.size()
@@ -454,6 +499,20 @@ func _build_ui() -> void:
 	_right = _build_right()
 	for c: Control in [_scroll_place, _scroll_bug, _trace_scroll, _log, _level_list]:
 		_scroller.register(c)
+	_editor = LevelEditor.new()
+	_editor.store_path = custom_path
+	_editor.setup(tun)
+	_editor.visible = false
+	_root.add_child(_editor)
+	for c: Control in _editor.scroll_targets():
+		_scroller.register(c)
+	_editor.closed.connect(close_editor)
+	_editor.playtest_requested.connect(_start_playtest)
+	_editor.saved.connect(func(_id: String) -> void: _fill_level_list())
+	_editor.deleted.connect(func(id: String) -> void:
+		_fill_level_list()
+		if session.level != null and String(session.level.id) == id:
+			select_level(DefRegistry.active().level_ids[0]))
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	apply_layout(get_viewport().get_visible_rect().size)
 
@@ -602,6 +661,7 @@ func _build_left() -> Control:
 	_level_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_level_list.item_selected.connect(func(i: int) -> void: select_level(DefRegistry.active().level_ids[i]))
 	col.add_child(_level_list)
+	col.add_child(_button("Level editor", open_editor))
 	col.add_child(_dim_label("*  solved   ** optimal"))
 	_key_hints = _dim_label("space  run/pause\n. ,   step / back\nr      reset\ns      signals\n1..    pick condition\nR-click remove")
 	col.add_child(_key_hints)
@@ -621,6 +681,14 @@ func _build_center() -> Control:
 	_hint_button = _button("Hint", reveal_hint)
 	_hint_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.add_child(_hint_button)
+
+	_playtest_bar = HFlowContainer.new()
+	_playtest_bar.visible = false
+	_playtest_label = Label.new()
+	_playtest_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_playtest_bar.add_child(_playtest_label)
+	_playtest_bar.add_child(_button("Back to editor", close_playtest))
+	col.add_child(_playtest_bar)
 
 	board = BoardView.new()
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -764,7 +832,7 @@ func _fill_level_list() -> void:
 			var best := JsonUtil.as_int(reg.solutions.get(id, {}).get("min_size", -1))
 			mark = "**" if JsonUtil.as_int(_progress[String(id)]) <= best else "* "
 		_level_list.add_item("%s %s %s" % [mark, id, lvl.title])
-	if not selected.is_empty():
+	if not selected.is_empty() and selected[0] < _level_list.item_count:
 		_level_list.select(selected[0])
 
 
