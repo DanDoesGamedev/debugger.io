@@ -1,0 +1,70 @@
+{
+  "id": "l14",
+  "title": "Bounce house",
+  "hint": "A beetle bounces, an ant circles.",
+  "hints": [
+    "Ring: sugar by the exit. Beetle: it must face the pocket.",
+    "Heat east of the pocket sends the beetle back west.",
+    "A pebble just west of the pocket makes it turn left into it."
+  ],
+  "tiles": [
+    "#.....####",
+    "#.###.####",
+    "#.....####",
+    "##.#######",
+    "##G#######",
+    "##########",
+    "#.......~#",
+    "#.##.#####",
+    "#.##G#####",
+    "##########"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "~": "hazard",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "ant",
+      "cell": [
+        1,
+        1
+      ],
+      "facing": "E"
+    },
+    {
+      "bug": "beetle",
+      "cell": [
+        5,
+        6
+      ],
+      "facing": "E"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "sugar",
+      "count": 1
+    },
+    {
+      "condition": "heater",
+      "count": 1
+    },
+    {
+      "condition": "pebble",
+      "count": 1
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 40
+}

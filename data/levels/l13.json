@@ -1,0 +1,79 @@
+{
+  "id": "l13",
+  "title": "Twin rings",
+  "hint": "One ring each, one scent per exit.",
+  "hints": [
+    "Each ring needs its own sugar by its exit.",
+    "Ants only leave a ring when scent pulls them out.",
+    "The beetle walks toward the hazard: heat ahead makes it reverse toward the goal."
+  ],
+  "tiles": [
+    "###########",
+    "#.....#####",
+    "#.###.#####",
+    "#.....#####",
+    "##.########",
+    "##G########",
+    "###########",
+    "#.....#####",
+    "#.###.#####",
+    "#.....#####",
+    "##.########",
+    "##G########",
+    "###########",
+    "#G......~##",
+    "###########"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "~": "hazard",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "ant",
+      "cell": [
+        1,
+        1
+      ],
+      "facing": "E"
+    },
+    {
+      "bug": "ant",
+      "cell": [
+        1,
+        7
+      ],
+      "facing": "E"
+    },
+    {
+      "bug": "beetle",
+      "cell": [
+        3,
+        13
+      ],
+      "facing": "E"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "sugar",
+      "count": 2
+    },
+    {
+      "condition": "heater",
+      "count": 1
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 40
+}

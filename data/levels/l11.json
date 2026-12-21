@@ -1,0 +1,66 @@
+{
+  "id": "l11",
+  "title": "Round and round",
+  "hint": "Ants turn right at walls, so a ring never ends.",
+  "hints": [
+    "Two bugs, two fixes. The ant circles its ring forever.",
+    "Ants steer toward scent: sugar by the exit corridor makes the ant turn into it.",
+    "The moth needs a trail of light: lamps along the corridor and at the end."
+  ],
+  "tiles": [
+    "###########",
+    "#.......###",
+    "#.#####.###",
+    "#.#####.###",
+    "#.......###",
+    "####.######",
+    "####G######",
+    "###########",
+    "#.....G####",
+    "###########"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "~": "hazard",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "ant",
+      "cell": [
+        1,
+        1
+      ],
+      "facing": "E"
+    },
+    {
+      "bug": "moth",
+      "cell": [
+        1,
+        8
+      ],
+      "facing": "E"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "sugar",
+      "count": 1
+    },
+    {
+      "condition": "lamp",
+      "count": 3
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 40
+}

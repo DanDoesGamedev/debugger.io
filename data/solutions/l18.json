@@ -1,0 +1,38 @@
+{
+  "level": "l18",
+  "level_digest": "93166bb8d8504670bd47a4787acee75859ef43a06835253069be26406aa18680",
+  "min_size": 4,
+  "nodes_explored": 133,
+  "placements": [
+    {
+      "cell": [
+        2,
+        1
+      ],
+      "condition": "lamp"
+    },
+    {
+      "cell": [
+        4,
+        1
+      ],
+      "condition": "lamp"
+    },
+    {
+      "cell": [
+        7,
+        1
+      ],
+      "condition": "lamp"
+    },
+    {
+      "cell": [
+        9,
+        2
+      ],
+      "condition": "lamp"
+    }
+  ],
+  "solution_count": 3,
+  "win_tick": 11
+}

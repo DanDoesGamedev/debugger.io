@@ -1,0 +1,38 @@
+{
+  "level": "l20",
+  "level_digest": "0c3ff1b189ddf28d92379dba1796e40cdf1edc3fd4cb90285a8d68be2de08da5",
+  "min_size": 4,
+  "nodes_explored": 61040,
+  "placements": [
+    {
+      "cell": [
+        2,
+        1
+      ],
+      "condition": "lamp"
+    },
+    {
+      "cell": [
+        4,
+        1
+      ],
+      "condition": "lamp"
+    },
+    {
+      "cell": [
+        2,
+        6
+      ],
+      "condition": "sugar"
+    },
+    {
+      "cell": [
+        4,
+        9
+      ],
+      "condition": "heater"
+    }
+  ],
+  "solution_count": 4,
+  "win_tick": 14
+}

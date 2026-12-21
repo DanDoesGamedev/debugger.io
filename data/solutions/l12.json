@@ -1,0 +1,31 @@
+{
+  "level": "l12",
+  "level_digest": "5130ee4823bc10efecb7124c66eaae20397b7f1e6ae1af13657edff2830dbe87",
+  "min_size": 3,
+  "nodes_explored": 4108,
+  "placements": [
+    {
+      "cell": [
+        4,
+        5
+      ],
+      "condition": "sugar"
+    },
+    {
+      "cell": [
+        2,
+        8
+      ],
+      "condition": "lamp"
+    },
+    {
+      "cell": [
+        5,
+        8
+      ],
+      "condition": "lamp"
+    }
+  ],
+  "solution_count": 2,
+  "win_tick": 17
+}

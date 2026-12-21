@@ -1,0 +1,75 @@
+{
+  "id": "l17",
+  "title": "Crossroads",
+  "hint": "Two lanes cross at one cell.",
+  "hints": [
+    "The moth comes from above and the beetle walks east.",
+    "Lamps in the vertical lane lead the moth down through the crossing.",
+    "Do not forget the ring: sugar by its exit."
+  ],
+  "tiles": [
+    "####.####",
+    "####.####",
+    "#.......G",
+    "####.####",
+    "####G####",
+    "#########",
+    "#.....###",
+    "#.###.###",
+    "#.....###",
+    "###.#####",
+    "###G#####"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "~": "hazard",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "beetle",
+      "cell": [
+        1,
+        2
+      ],
+      "facing": "E"
+    },
+    {
+      "bug": "moth",
+      "cell": [
+        4,
+        0
+      ],
+      "facing": "S"
+    },
+    {
+      "bug": "ant",
+      "cell": [
+        1,
+        6
+      ],
+      "facing": "E"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "lamp",
+      "count": 3
+    },
+    {
+      "condition": "sugar",
+      "count": 1
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 40
+}

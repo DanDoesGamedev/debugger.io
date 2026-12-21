@@ -1,0 +1,72 @@
+{
+  "id": "l16",
+  "title": "Head on, again",
+  "hint": "A ring waits beside a head-on corridor.",
+  "hints": [
+    "Two jobs: free the ant from its ring, then clear the corridor.",
+    "Sugar by the ring exit; heat turns the beetle toward the goal.",
+    "Scent in the corridor keeps the other ant moving."
+  ],
+  "tiles": [
+    "#.....###",
+    "#.###.###",
+    "#.....###",
+    "##.######",
+    "##G######",
+    "#########",
+    "#.....G##",
+    "#########"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "~": "hazard",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "ant",
+      "cell": [
+        1,
+        1
+      ],
+      "facing": "E"
+    },
+    {
+      "bug": "ant",
+      "cell": [
+        1,
+        6
+      ],
+      "facing": "E"
+    },
+    {
+      "bug": "beetle",
+      "cell": [
+        5,
+        6
+      ],
+      "facing": "W"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "sugar",
+      "count": 2
+    },
+    {
+      "condition": "heater",
+      "count": 2
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 40
+}

@@ -49,10 +49,10 @@ func test_levels_ordered_by_min_solution_size() -> void:
 		prev_id = id
 
 
-## P4 acceptance: exactly ten levels l01..l10, using every bug type and every condition.
+## P4 acceptance: exactly twenty levels l01..l20, using every bug type and every condition.
 func test_content_complete() -> void:
 	var expected: Array[StringName] = []
-	for i in range(1, 11):
+	for i in range(1, 21):
 		expected.append(StringName("l%02d" % i))
 	assert_eq(reg.level_ids, expected, "level ids:")
 	var bug_types: Dictionary = {}

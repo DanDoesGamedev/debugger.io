@@ -1,0 +1,79 @@
+{
+  "id": "l20",
+  "title": "Triple threat",
+  "hint": "A ring, a dark corridor and a hot spot.",
+  "hints": [
+    "Three lanes, three independent fixes.",
+    "Moth: lamps. Ant: sugar by the ring exit. Beetle: heat before the hazard.",
+    "Count your pieces: each lane uses all it can."
+  ],
+  "tiles": [
+    "#########",
+    "#....G###",
+    "#########",
+    "#.....###",
+    "#.###.###",
+    "#.....###",
+    "##.######",
+    "##G######",
+    "#########",
+    "#G....~##",
+    "#########"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "~": "hazard",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "moth",
+      "cell": [
+        1,
+        1
+      ],
+      "facing": "E"
+    },
+    {
+      "bug": "ant",
+      "cell": [
+        1,
+        3
+      ],
+      "facing": "E"
+    },
+    {
+      "bug": "beetle",
+      "cell": [
+        3,
+        9
+      ],
+      "facing": "E"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "lamp",
+      "count": 3
+    },
+    {
+      "condition": "sugar",
+      "count": 1
+    },
+    {
+      "condition": "heater",
+      "count": 1
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 40
+}
