@@ -1,0 +1,74 @@
+{
+  "id": "l12",
+  "title": "Two ants, one ring",
+  "hint": "Two ants chase each other round one ring.",
+  "hints": [
+    "Both ants take the same exit.",
+    "One sugar at the exit corridor serves them both.",
+    "The moth still needs its lamp trail."
+  ],
+  "tiles": [
+    "###########",
+    "#.......###",
+    "#.#####.###",
+    "#.#####.###",
+    "#.......###",
+    "####.######",
+    "####G######",
+    "###########",
+    "#.....G####",
+    "###########"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "~": "hazard",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "ant",
+      "cell": [
+        1,
+        1
+      ],
+      "facing": "E"
+    },
+    {
+      "bug": "ant",
+      "cell": [
+        7,
+        4
+      ],
+      "facing": "W"
+    },
+    {
+      "bug": "moth",
+      "cell": [
+        1,
+        8
+      ],
+      "facing": "E"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "sugar",
+      "count": 1
+    },
+    {
+      "condition": "lamp",
+      "count": 3
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 50
+}

@@ -1,0 +1,59 @@
+{
+  "id": "l15",
+  "title": "Head on",
+  "hint": "An ant and a beetle meet in a corridor.",
+  "hints": [
+    "Bugs blocked head-on stay put and keep pushing.",
+    "Heat ahead sends the beetle back toward the goal side.",
+    "Scent keeps the ant walking forward."
+  ],
+  "tiles": [
+    "###########",
+    "#.......G##",
+    "###########"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "~": "hazard",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "ant",
+      "cell": [
+        1,
+        1
+      ],
+      "facing": "E"
+    },
+    {
+      "bug": "beetle",
+      "cell": [
+        7,
+        1
+      ],
+      "facing": "W"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "heater",
+      "count": 2
+    },
+    {
+      "condition": "sugar",
+      "count": 2
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 30
+}

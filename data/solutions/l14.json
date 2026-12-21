@@ -1,0 +1,31 @@
+{
+  "level": "l14",
+  "level_digest": "a15c9c2a76e0ecf18aeaa603adb48b05c02512d6c13f200a416982f5a0a462a0",
+  "min_size": 3,
+  "nodes_explored": 6538,
+  "placements": [
+    {
+      "cell": [
+        2,
+        3
+      ],
+      "condition": "sugar"
+    },
+    {
+      "cell": [
+        3,
+        6
+      ],
+      "condition": "pebble"
+    },
+    {
+      "cell": [
+        6,
+        6
+      ],
+      "condition": "heater"
+    }
+  ],
+  "solution_count": 2,
+  "win_tick": 7
+}

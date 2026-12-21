@@ -41,6 +41,11 @@ static func validate(raw: Dictionary) -> Array[String]:
 	return errors
 
 
+## One level against already-loaded bugs/conditions (the editor and custom-level store use this).
+static func validate_level(l: Dictionary, raw: Dictionary) -> Array[String]:
+	return _validate_level(String(l.get("id", "?")), l, raw.get("bugs", {}), raw.get("conditions", {}))
+
+
 static func _validate_level(lid: String, l: Dictionary, bugs: Dictionary, conds: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
 	var p := "levels/%s" % lid

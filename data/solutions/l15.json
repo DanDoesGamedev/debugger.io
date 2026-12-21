@@ -1,0 +1,31 @@
+{
+  "level": "l15",
+  "level_digest": "14b10699ed96454496d0807a4393e27b65652c912aa3857e752716b73d72fd01",
+  "min_size": 3,
+  "nodes_explored": 110,
+  "placements": [
+    {
+      "cell": [
+        2,
+        1
+      ],
+      "condition": "sugar"
+    },
+    {
+      "cell": [
+        3,
+        1
+      ],
+      "condition": "heater"
+    },
+    {
+      "cell": [
+        4,
+        1
+      ],
+      "condition": "sugar"
+    }
+  ],
+  "solution_count": 7,
+  "win_tick": 7
+}

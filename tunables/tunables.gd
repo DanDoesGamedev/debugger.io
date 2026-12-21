@@ -86,3 +86,15 @@ func digest() -> String:
 	for n in names:
 		parts.append("%s=%s" % [n, var_to_str(get(n))])
 	return "\n".join(parts).sha256_text()
+
+@export_group("Editor")
+@export var editor_min_size: int
+@export var editor_max_size: int
+@export var editor_default_width: int
+@export var editor_default_height: int
+@export var editor_default_ticks: int
+@export var editor_max_ticks: int
+@export var editor_max_count: int
+@export var editor_max_saved: int
+## Node budget for the editor's solvability check (kept small: the check runs in the UI thread).
+@export var editor_solver_budget: int

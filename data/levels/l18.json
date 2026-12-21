@@ -1,0 +1,57 @@
+{
+  "id": "l18",
+  "title": "Moth queue",
+  "hint": "Two moths follow one trail of light.",
+  "hints": [
+    "Both moths follow the same trail.",
+    "Lamps light their cell and neighbours; leave no gap.",
+    "Cover the corridor and the bend."
+  ],
+  "tiles": [
+    "###########",
+    "#.........#",
+    "#########.#",
+    "#########G#",
+    "###########"
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "~": "hazard",
+    "G": "goal"
+  },
+  "spawns": [
+    {
+      "bug": "moth",
+      "cell": [
+        1,
+        1
+      ],
+      "facing": "E"
+    },
+    {
+      "bug": "moth",
+      "cell": [
+        3,
+        1
+      ],
+      "facing": "E"
+    }
+  ],
+  "palette": [
+    {
+      "condition": "lamp",
+      "count": 4
+    }
+  ],
+  "placeable": "all_floor",
+  "fixed_conditions": [],
+  "win": {
+    "type": "all_exited"
+  },
+  "fail": [
+    "bug_on_hazard",
+    "tick_limit"
+  ],
+  "tick_limit": 30
+}
