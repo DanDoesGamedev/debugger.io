@@ -91,6 +91,6 @@ Run Godot from the repo root (or pass `--path`).
 - The deployed site is the committed `web/` export (Godot single-thread web build).
   Rebuild with `tools/build_web.sh` after any change that should ship, then commit `web/`.
   `deploy.yml` publishes `web/` as the site root.
-- Keep the **Quit** link (`href="/"`) and the version badge; `build_web.sh` injects both.
+- **Pause menu and Quit (standard):** load `<script src="/ddgd-menu.js"></script>` in `<head>`, before the game's scripts, and call `window.DDGDMenu?.setup({ playing: () => … })`: it shows the ☰ button during play (also Esc) with Resume / Settings / Return to title / Quit game. The title screen carries `<a class="ddgd-quit" href="/">Quit game</a>` (no title screen: pass `title: {}`). Never leave a Quit button floating over gameplay. Options: hub `ddgd-menu.js`. `tools/build_web.sh` injects it.
 - Test every visual or input change at 390×844 (touch) and 1440×900 before pushing.
   Log desktop-only limits in `specs/decisions.md`.

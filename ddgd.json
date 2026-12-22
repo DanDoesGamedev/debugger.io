@@ -22,6 +22,9 @@
   "shots": {
     "steps": [
       {
+        "click": "#ddgd-menu button"
+      },
+      {
         "wait": 4000
       },
       {
