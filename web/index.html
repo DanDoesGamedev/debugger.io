@@ -93,8 +93,8 @@ body {
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 
-	<meta property="og:type" content="website"><meta property="og:site_name" content="Dan Does Gamedev"><meta property="og:title" content="Debugger"><meta property="og:description" content="Place conditions on a grid, run the bugs, find the failure, fix it. Ten deterministic levels, no luck."><meta property="og:url" content="https://dandoesgamedev.github.io/debugger.io/"><meta property="og:image" content="https://dandoesgamedev.github.io/debugger.io/og.jpg"><meta name="twitter:card" content="summary_large_image"><style>.ddgd-quit{position:fixed;top:4px;right:12px;z-index:10;padding:2px 8px;border:1px solid #22d3ee;color:#22d3ee;text-decoration:none;border-radius:6px;background:#070b18cc;font:12px system-ui,sans-serif}</style></head>
-	<body><a class="ddgd-quit" href="/">Quit</a>
+	<meta property="og:type" content="website"><meta property="og:site_name" content="Dan Does Gamedev"><meta property="og:title" content="Debugger"><meta property="og:description" content="Place conditions on a grid, run the bugs, find the failure, fix it. Ten deterministic levels, no luck."><meta property="og:url" content="https://dandoesgamedev.github.io/debugger.io/"><meta property="og:image" content="https://dandoesgamedev.github.io/debugger.io/og.jpg"><meta name="twitter:card" content="summary_large_image"><style>:root{--ddgd-menu-left:auto;--ddgd-menu-right:8px;--ddgd-menu-top:4px}</style><script src="/ddgd-menu.js"></script></head>
+	<body>
 		<canvas id="canvas">
 			Your browser does not support the canvas tag.
 		</canvas>
@@ -215,6 +215,6 @@ const engine = new Engine(GODOT_CONFIG);
 	}
 }());
 		</script>
-	<script src="/ddgd-version.js" defer></script></body>
+	<script>window.DDGDMenu?.setup({ playing: () => true, title: { text: "Debugger", blurb: "Place conditions, run the machine, get every bug home." } });</script><script src="/ddgd-version.js" defer></script></body>
 </html>
 
